@@ -1,0 +1,36 @@
+{
+  "source": "smurfs.ftm",
+  "title": "The Smurfs - One Instrument",
+  "slug": "smurfs",
+  "source_metadata": {
+    "TITLE": "The Smurfs - One Instrument",
+    "AUTHOR": "Cover by Highway Man",
+    "COPYRIGHT": "1994, 2015 McAlby"
+  },
+  "destination_speed": 7,
+  "tempo": 150,
+  "audio_ticks": 5600,
+  "intro_ticks": 224,
+  "source_loop_order": 1,
+  "source_note_count_ordinary_channels": 2659,
+  "instruments": 53,
+  "macros_by_type": [
+    17,
+    46,
+    0,
+    0,
+    2
+  ],
+  "dpcm_events": 0,
+  "approximations": [
+    "offline tracker model, not an APU trace of original playback",
+    "fine timer modulation omitted; pitch movement reduced to nearest semitone steps",
+    "DPCM events quantized to destination grid, if necessary",
+    "tracker release/volume/duty behavior modeled offline; requires listening"
+  ],
+  "game_build_run": false,
+  "verification": [
+    "adapted FTM opened and exported by Dn-FamiTracker",
+    "roundtrip preserves notes, timing, macros, DPCM sample bytes and keys"
+  ]
+}

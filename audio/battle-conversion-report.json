@@ -1,0 +1,32 @@
+{
+  "title": "Battle",
+  "author": "Ted Kerr",
+  "copyright": "2017",
+  "source_channels": 5,
+  "destination_channels": 5,
+  "speed": 5,
+  "tempo": 150,
+  "orders": 6,
+  "audible_rows": 320,
+  "duration_at_60_audio_ticks": 26.666666666666668,
+  "instrument_variants": 24,
+  "midnote_volume_or_vibrato_changes_baked": 26,
+  "vibrato_note_events": 64,
+  "vibrato": "472 approximated with loopless pitch-delta envelope; speed 7, +/-2 timer steps, note-relative phase",
+  "pattern_changes": [
+    {
+      "order": 1,
+      "row": 31,
+      "old": "B02",
+      "new": "D00"
+    },
+    {
+      "order": 3,
+      "row": 31,
+      "old": "B04",
+      "new": "D00"
+    }
+  ],
+  "notes_removed": 0,
+  "runtime": "Separate prepared song; not imported or selected by game code yet. PAL 6/5 audio tick hack approximates NTSC tempo."
+}

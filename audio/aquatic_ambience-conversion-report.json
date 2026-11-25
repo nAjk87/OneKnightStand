@@ -1,0 +1,26 @@
+{
+  "source": "Aquatic Ambience.ftm",
+  "destination_speed": 4,
+  "tempo": 150,
+  "audio_ticks": 6688,
+  "intro_ticks": 2464,
+  "loop_source_order": 7,
+  "instruments": 36,
+  "dpcm_max_onset_shift_audio_ticks": 0,
+  "same_row_note_collisions": 60,
+  "adaptation": "Reduced arrangement to fit shared PUF byte-indexed instrument table",
+  "simplifications": [
+    "notes quantized to nearest 4-audio-tick row; same-row collisions keep last note",
+    "three nonzero volume levels, sampled at note onset; mid-note volume automation omitted",
+    "standardized release at 24 audio ticks instead of source release timing",
+    "pattern pitch slides, fine tuning and vibrato omitted; original short pitch/instrument arpeggio macros retained",
+    "pattern duty effects omitted; instrument duty envelopes retained"
+  ],
+  "original_preserved": true,
+  "game_build_run": false,
+  "verification": [
+    "adapted FTM opened and exported by Dn-FamiTracker",
+    "roundtrip preserves adapted notes, timing, macros, DPCM sample bytes and keys"
+  ],
+  "dpcm_key_encoding": "DPCM note names and key octaves shifted up one octave to avoid PUF low-note filter; sample IDs/rates/loops unchanged, so audio pitch unchanged"
+}

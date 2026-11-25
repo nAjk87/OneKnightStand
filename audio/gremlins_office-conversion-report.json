@@ -1,0 +1,36 @@
+{
+  "source": "gremlins.ftm",
+  "title": "Gremlins 2 - Office Theme",
+  "slug": "gremlins_office",
+  "source_metadata": {
+    "TITLE": "Gremlins 2 - The New Batch",
+    "AUTHOR": "Nobuyuki,About,Kodaka",
+    "COPYRIGHT": "©1990 - Sunsoft"
+  },
+  "destination_speed": 6,
+  "tempo": 150,
+  "audio_ticks": 3456,
+  "intro_ticks": 384,
+  "source_loop_order": 1,
+  "source_note_count_ordinary_channels": 861,
+  "instruments": 45,
+  "macros_by_type": [
+    30,
+    19,
+    0,
+    0,
+    10
+  ],
+  "dpcm_events": 260,
+  "approximations": [
+    "offline tracker model, not an APU trace of original playback",
+    "fine timer modulation omitted; pitch movement reduced to nearest semitone steps",
+    "DPCM events quantized to destination grid, if necessary",
+    "tracker release/volume/duty behavior modeled offline; requires listening"
+  ],
+  "game_build_run": false,
+  "verification": [
+    "adapted FTM opened and exported by Dn-FamiTracker",
+    "roundtrip preserves notes, timing, macros, DPCM sample bytes and keys"
+  ]
+}

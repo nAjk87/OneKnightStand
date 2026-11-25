@@ -1,0 +1,32 @@
+{
+  "source_track": 19,
+  "source_title": "Unbreakable Determination",
+  "source_channels": 8,
+  "destination_channels": 5,
+  "patterns": 14,
+  "intro_rows": 16,
+  "loop_rows": 416,
+  "speed": 6,
+  "tempo": 150,
+  "instrument_variants": 14,
+  "baked_midnote_changes": 37,
+  "removed_effects": {
+    "P7D": 10,
+    "400": 27,
+    "M54": 308,
+    "463": 12,
+    "P81": 4,
+    "462": 2,
+    "464": 4
+  },
+  "source_groove": "4,3,3,3 NTSC",
+  "destination_timing": "PAL speed 6 with paired rows; same tempo as initial speed 3 conversion (about 11% slower than source)",
+  "retiming": {
+    "rows_halved": true,
+    "notes_removed": 0,
+    "fast_pairs_baked_into_instrument": 1,
+    "pair_location": "loop pattern 04, original rows 38/39 hexadecimal",
+    "pair_notes": "E3 -> F#3 after 3 PAL frames",
+    "volume_envelope": "13 11 10 then 13 11 10"
+  }
+}

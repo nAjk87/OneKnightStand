@@ -1,0 +1,36 @@
+{
+  "source": "swamp.ftm",
+  "title": "The Smurfs - Swamps",
+  "slug": "smurfs_swamp",
+  "source_metadata": {
+    "TITLE": "The Smurfs",
+    "AUTHOR": "Alberto Jose Gonzalez",
+    "COPYRIGHT": "(C) 1994 Infogrames"
+  },
+  "destination_speed": 8,
+  "tempo": 150,
+  "audio_ticks": 5632,
+  "intro_ticks": 0,
+  "source_loop_order": 0,
+  "source_note_count_ordinary_channels": 1945,
+  "instruments": 13,
+  "macros_by_type": [
+    12,
+    13,
+    0,
+    0,
+    5
+  ],
+  "dpcm_events": 0,
+  "approximations": [
+    "offline tracker model, not an APU trace of original playback",
+    "fine timer modulation omitted; pitch movement reduced to nearest semitone steps",
+    "DPCM events quantized to destination grid, if necessary",
+    "tracker release/volume/duty behavior modeled offline; requires listening"
+  ],
+  "game_build_run": false,
+  "verification": [
+    "adapted FTM opened and exported by Dn-FamiTracker",
+    "roundtrip preserves notes, timing, macros, DPCM sample bytes and keys"
+  ]
+}

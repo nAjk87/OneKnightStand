@@ -1,0 +1,53 @@
+{
+  "source": "19 - Megaman 4 - Skullman.ftm",
+  "source_file_attribution": "Necrophageon directory; embedded credits blank",
+  "track": "skull_man",
+  "speed": 5,
+  "tempo": 150,
+  "orders": 11,
+  "rows": 560,
+  "audio_ticks": 2800,
+  "instrument_variants": 57,
+  "macros_by_type": [
+    52,
+    3,
+    7,
+    0,
+    5
+  ],
+  "max_note_segment_ticks": 110,
+  "pattern_lengths": [
+    64,
+    64,
+    32,
+    64,
+    32,
+    64,
+    16,
+    64,
+    64,
+    64,
+    32
+  ],
+  "baked_effects": [
+    "volume column",
+    "Gxx note delay",
+    "Sxx cut",
+    "release sequences",
+    "Axx volume slides",
+    "Vxx duty",
+    "1xx/2xx pitch slides",
+    "3xx portamento",
+    "4xx vibrato"
+  ],
+  "approximations": [
+    "timer-based pitch slides and portamento",
+    "sine vibrato rather than original tracker table",
+    "release and volume-slide behavior implemented by offline model; not validated against emulator APU trace"
+  ],
+  "verification": [
+    "Dn-FamiTracker open/export preserves macros/instruments/patterns",
+    "11200 channel ticks match offline model; pitch quantization <=0.442 timer steps"
+  ],
+  "game_build_run": false
+}
