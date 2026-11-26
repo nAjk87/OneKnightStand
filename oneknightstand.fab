@@ -1603,10 +1603,17 @@ fn spawn_point_y_at(U spawn) U
 fn choose_spawn_point(U p) U
     U spawn = spawn_rng_counter + spawn_random_offset + p
     U spawn_count = current_spawn_point_count()
+    // Stage 1 slot 9 (80,176) is inside the lobby wall, but valid on Stage 1.
+    Bool skip_lobby_wall_spawn = on_title_screen && title_selected_stage == 1
+    if skip_lobby_wall_spawn
+        spawn_count -= 1
     spawn_random_offset += 5
 
     while spawn >= spawn_count
         spawn -= spawn_count
+
+    if skip_lobby_wall_spawn && spawn >= 9
+        spawn += 1
 
     return spawn
 
