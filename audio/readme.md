@@ -1,6 +1,6 @@
 # Sound effects
 
-`kill.ftm` is the editable FamiTracker source for both effects. The filename
+`kill.ftm` is the editable FamiTracker source for all four effects. The filename
 is retained to keep the existing PUF import paths. FamiTracker module format
 0.4.40, 2A03 only, PAL, speed 1, tempo 125; no DPCM or expansion audio.
 
@@ -9,10 +9,15 @@ is retained to keep the existing PUF import paths. FamiTracker module format
 - `kill` (track 0): accepted noise-only body hit, unchanged. Noise pitches
   9, 8, A, 7, 6, 4, 2; volumes F, C, 9, 6, 4, 2, 1. Cut/C00 on row 07,
   approximately 140 ms. Pulse channels and triangle are empty.
-- `clash` (track 1): a short-mode (periodic) noise experiment, with V01 and
-  fixed D-# noise pitch. Volumes F, B, 8, 5, 2, 1, then cut/C00 on row 06
-  (120 ms). Both pulse channels, triangle and DPCM are empty. This replaces
-  the previous high pulse ring; the perceptual result still needs auditioning.
+- `clash` (track 1): Steel Clash from the supplied `Steel_Clash_Pulse_Only.ftm`.
+  Pulse 1 plays D5 with a 12,9,7,6,5,4,3,2,1,1,0 envelope; pulse 2
+  plays G#5 with a quieter 4,3,2,2,1,1,0 overtone. This slightly extends the
+  softened variant and lowers both tones another semitone. No noise, triangle or DPCM. Notes cut on row 0B;
+  C00 is added there so the PUF SFX import terminates. The original speed-1
+  NTSC/150 timing is adapted to speed-1 PAL/125; the existing 6/5 audio cadence
+  brings playback to approximately the source's 60 ticks/s. Source instruments
+  are remapped after the unchanged kill instrument. `steel-clash-original.ftm`
+  preserves the supplied module unchanged.
 
 The user supplied royalty-free MP3 references:
 `dragon-studio-violent-sword-slice-2-393841.mp3` for the body hit and
@@ -21,11 +26,11 @@ NES interpretations, not playback of either MP3 sample. Reference signal
 analysis guided transient length and frequency balance; timbre still needs
 to be auditioned in-game. Both effects start on row 00, without leading silence.
 
-`kill.txt` and `kill.nsf` contain both tracks and must be exported together
+`kill.txt` and `kill.nsf` contain all four tracks and must be exported together
 after edits. The local Dn-FamiTracker CLI was used to verify these exports:
 https://dn-programming-core-management.github.io/Dn-help/hlp/command_line.htm
 
-The game currently imports music from `music.txt` and both SFX from
+The game currently imports music from `music.txt` and all four SFX from
 `kill.txt`/`kill.nsf`. PUF is initialized for PAL; APU channels pulse 2
 and noise are enabled. `start_player_death` triggers `puf_sfx_kill`.
 `check_katanas` triggers `puf_sfx_clash` once per frame with a confirmed sword
@@ -156,8 +161,8 @@ byte for byte. Embedded source credits are retained; full metadata and
 conversion limits are recorded in each `*-conversion-report.json`.
 
 `aquatic_ambience` plays only on the initial loading/start screen. Pressing
-Start stops it when entering the lobby. The lobby is silent, including after
-a match. Aquatic is excluded from match randomization.
+Start stops it when entering the lobby. The lobby has no music, including after
+a match; gameplay sound effects can still play. Aquatic is excluded from match randomization.
 Aquatic, Smurfs One Instrument, and Gremlins preserve their original intro
 and Bxx loop boundaries via separate PUF tracks. The generic intro handler
 now selects the appropriate main loop instead of always selecting Ninja Gaiden.
@@ -195,3 +200,30 @@ Entering the silent lobby explicitly writes `$0F` to `$4015` after
 `puf.stop(0)`. PUF stop resets its sequencer/instruments but does not stop
 hardware DPCM playback; this write stops a looping sample left by Aquatic
 or Gremlins. The ordinary four channels remain enabled for SFX.
+
+## Subtle sword swing
+
+`swing` is SFX track 2, triggered once when a playable attack starts, in any
+direction and whether grounded or airborne, including in the lobby. Noise
+only, normal mode V00, pitches 6,5,4,2,1 and volumes 3,7,7,4,3; cut/C00 on
+row 05. Peak tracker volume is 7/15 versus kill's 15/15; perceived loudness
+still needs auditioning. With the existing PAL cadence the five ticks last
+about 83 ms. No pulse, triangle or DPCM is used.
+
+Kill and clash set an eight-game-frame swing suppression timer so a new
+quiet swing cannot replace a stronger impact on the shared noise channel.
+Their existing tracks and triggers remain unchanged. TXT/NSF exports contain
+all four tracks; Dn-FamiTracker export checks preserved existing effect rows.
+No game build was run.
+
+## Short jump takeoff
+
+`jump` is SFX track 3: a normal-mode noise-only takeoff, pitches 3,2,1 and
+volumes 6,3,1, then cut/C00 on row 03. At the current PAL cadence this is
+approximately 50 ms, without a tonal arcade-style rising pitch. It triggers
+on a successful ground jump or wall jump, including in the lobby, but not
+when dropping through a platform or pressing jump in empty air. Jumps yield
+to a swing already started that frame and to the existing recent-impact
+suppression timer; multiple simultaneous jumps share one sound. Existing
+kill/clash/swing tracker rows are unchanged. TXT/NSF exports were verified;
+no game build was run.

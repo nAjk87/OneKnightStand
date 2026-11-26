@@ -251,6 +251,8 @@ vars /game_vars
     U[16] pipe_chr_pixels
     U[8] pipe_chr_mask
     U pal_audio_counter = 0
+    U swing_sfx_block_timer = 0
+    Bool light_sfx_played_this_frame = false
     U music_random_state = 93
     Bool music_intro_playing = false
     U music_loop_track = 0
@@ -1000,6 +1002,9 @@ mode main()
     // Wait forever, one frame at a time:
     while true
         update_pads()
+        light_sfx_played_this_frame = false
+        if swing_sfx_block_timer > 0
+            swing_sfx_block_timer -= 1
         update_ground_brake_code()
         update_water_code()
         Bool bot_mode_changed = update_bot_mode_code()
@@ -1458,6 +1463,7 @@ fn check_katanas()
 
     // One sound per resolved frame, even when several swords clash together.
     if clash_mask != 0
+        swing_sfx_block_timer = 8
         puf.play_sfx(puf_sfx_clash)
 
     // A clash cancels every outgoing hit from the clashing player.
@@ -1483,6 +1489,7 @@ fn check_katanas()
     check_match_over()
 
 fn start_player_death(U p, U attacker)
+    swing_sfx_block_timer = 8
     puf.play_sfx(puf_sfx_kill)
     hitstop_timer = HITSTOP_FRAMES
     start_player_corpse(p, attacker)
@@ -2456,6 +2463,10 @@ fn move_player_x(U p)
         else
             katana_dir[p] = want_face[p]
         katana_time[p] = 121
+        // Keep subtle swings from interrupting a louder impact on the noise channel.
+        if swing_sfx_block_timer == 0
+            puf.play_sfx(puf_sfx_swing)
+            light_sfx_played_this_frame = true
         katana_wall_recoil(p)
 
 
@@ -2657,6 +2668,12 @@ fn apply_position_x_subpixel(U p)
         if knockback_x_vel[p] > 0
             knockback_x_vel[p] -= 2
 
+fn play_jump_sfx()
+    // Share noise gently: jumps must not replace a swing or a recent impact.
+    if swing_sfx_block_timer == 0 && !light_sfx_played_this_frame
+        puf.play_sfx(puf_sfx_jump)
+        light_sfx_played_this_frame = true
+
 fn move_player_y(U p)
     normal_y_mov(p)
 
@@ -2679,6 +2696,7 @@ fn normal_y_mov(U p)
             platform_drop_timer[p] = PLATFORM_DROP_THROUGH_FRAMES
             is_player_on_ground[p] = false
         else
+            play_jump_sfx()
             player_y_vel[p] = JUMP_START_VEL
             y_moving_up[p] = true
             jump_controlled[p] = true
@@ -2691,6 +2709,7 @@ fn normal_y_mov(U p)
 
         if wall_dir != WALL_NONE
             if !y_moving_up[p] || player_y_vel[p] == 0
+                play_jump_sfx()
                 player_y_vel[p] = WALL_JUMP_Y_SPEED
                 y_moving_up[p] = true
                 jump_controlled[p] = true
