@@ -142,8 +142,10 @@ ct U KATANA_VERTICAL_END_TILE = 229
 ct U DEATH_PARTICLE_TILE = 115
 
 ct U HUD_LIFE_HEAD_TILE = PLAYER_IDLE_HEAD_TILE
-ct U[NUM_PLAYERS] HUD_LIFE_X = U[NUM_PLAYERS](0, 248, 0, 248)
-ct U[NUM_PLAYERS] HUD_LIFE_Y = U[NUM_PLAYERS](8, 8, 208, 208)
+// Fixed HUD slots use an 8-entry stride: no per-icon layout branches or row conversion.
+ct U[32] HUD_SLOT_X = U[32](0, 8, 0, 8, 0, 0, 0, 0, 248, 240, 248, 240, 248, 248, 248, 248, 0, 8, 0, 8, 0, 0, 0, 0, 248, 240, 248, 240, 248, 248, 248, 248)
+ct U[32] HUD_SLOT_Y = U[32](8, 8, 16, 16, 24, 8, 8, 8, 8, 8, 16, 16, 24, 8, 8, 8, 208, 208, 216, 216, 224, 208, 208, 208, 208, 208, 216, 216, 224, 208, 208, 208)
+ct U[32] HUD_SLOT_ROW = U[32](1, 1, 2, 2, 3, 1, 1, 1, 1, 1, 2, 2, 3, 1, 1, 1, 26, 26, 27, 27, 28, 26, 26, 26, 26, 26, 27, 27, 28, 26, 26, 26)
 ct U DEATH_EFFECT_FRAMES = 30
 ct U NUM_DEATH_PARTICLES = 4
 ct U TOTAL_DEATH_PARTICLES = 16
@@ -253,6 +255,8 @@ vars /game_vars
     U pal_audio_counter = 0
     U swing_sfx_block_timer = 0
     Bool light_sfx_played_this_frame = false
+    U active_death_particles = 0
+    U active_corpses = 0
     U music_random_state = 93
     Bool music_intro_playing = false
     U music_loop_track = 0
@@ -1331,10 +1335,12 @@ fn update_title_join_count()
         title_join_dirty = true
 
 fn clear_death_effects()
+    active_death_particles = 0
     for U i = 0; i < TOTAL_DEATH_PARTICLES; i += 1
         death_particle_timer[i] = 0
 
 fn clear_corpses()
+    active_corpses = 0
     for U c = 0; c < NUM_CORPSES; c += 1
         corpse_state[c] = 0
 
@@ -1548,6 +1554,8 @@ fn allocate_corpse_slot() U
 
 fn start_player_corpse(U p, U attacker)
     U c = allocate_corpse_slot()
+    if corpse_state[c] == 0
+        active_corpses += 1
     corpse_state[c] = 1
 
     if player_x[p] > 64
@@ -1671,6 +1679,10 @@ fn update_life_flash_timers()
             player_life_flash_timer[p] -= 1
 
 fn update_corpses()
+    // Avoid scanning all twelve slots when no bodies exist.
+    if active_corpses == 0
+        return
+
     for U c = 0; c < NUM_CORPSES; c += 1
         if corpse_state[c] == 0
             continue
@@ -1801,15 +1813,23 @@ fn spawn_death_particles(U p, U attacker)
                 death_particle_dir[i] = KATANA_LEFT
             else
                 death_particle_dir[i] = KATANA_RIGHT
+        if death_particle_timer[i] == 0
+            active_death_particles += 1
         death_particle_timer[i] = DEATH_EFFECT_FRAMES
         death_particle_moving_up[i] = true
 
 fn update_death_effects()
+    // Empty effects should cost one check, rather than two full slot scans.
+    if active_death_particles == 0
+        return
+
     for U i = 0; i < TOTAL_DEATH_PARTICLES; i += 1
         if death_particle_timer[i] == 0
             continue
 
         death_particle_timer[i] -= 1
+        if death_particle_timer[i] == 0
+            active_death_particles -= 1
 
         if death_particle_dir[i] == 0
             death_particle_x[i] += death_particle_x_vel[i]
@@ -2207,39 +2227,20 @@ fn reserve_sprite_row(U y, U amount)
     U row = sprite_row_from_y(y)
     sprite_row_count[row] += amount
 
-fn hud_life_sprite_x(U p, U slot) U
-    U x = HUD_LIFE_X[p]
-
-    if p == 1 || p == 3
-        if slot == 1 || slot == 3
-            x -= 8
-    else
-        if slot == 1 || slot == 3
-            x += 8
-
-    return x
-
-fn hud_life_sprite_y(U p, U slot) U
-    U y = HUD_LIFE_Y[p]
-
-    if slot == 2 || slot == 3
-        y += 8
-    else if slot == 4
-        y += 16
-
-    return y
-
 fn draw_life_hud(U i) U
     for U p = 0; p < NUM_PLAYERS; p += 1
         if !player_out[p]
+            U first_slot = p << 3
             for U life = 0; life < player_lives[p]; life += 1
-                U x = hud_life_sprite_x(p, life)
-                U y = hud_life_sprite_y(p, life)
+                U slot = first_slot + life
+                U x = HUD_SLOT_X[slot]
+                U y = HUD_SLOT_Y[slot]
+                U row = HUD_SLOT_ROW[slot]
 
-                if i > 252 || !can_fit_sprite_row(y, 1)
+                if i > 252 || sprite_row_count[row] >= 8
                     continue
 
-                reserve_sprite_row(y, 1)
+                sprite_row_count[row] += 1
                 set_oam_x(i, x)
                 set_oam_y(i, y)
                 set_oam_p(i, HUD_LIFE_HEAD_TILE)
@@ -2250,14 +2251,17 @@ fn draw_life_hud(U i) U
 
 fn draw_title_win_hud(U i) U
     for U p = 0; p < NUM_PLAYERS; p += 1
+        U first_slot = p << 3
         for U win = 0; win < player_wins[p]; win += 1
-            U x = hud_life_sprite_x(p, win)
-            U y = hud_life_sprite_y(p, win)
+            U slot = first_slot + win
+            U x = HUD_SLOT_X[slot]
+            U y = HUD_SLOT_Y[slot]
+            U row = HUD_SLOT_ROW[slot]
 
-            if i > 252 || !can_fit_sprite_row(y, 1)
+            if i > 252 || sprite_row_count[row] >= 8
                 continue
 
-            reserve_sprite_row(y, 1)
+            sprite_row_count[row] += 1
             set_oam_x(i, x)
             set_oam_y(i, y)
             set_oam_p(i, HUD_LIFE_HEAD_TILE)
@@ -2267,6 +2271,9 @@ fn draw_title_win_hud(U i) U
     return i
 
 fn draw_death_effects(U i) U
+    if active_death_particles == 0
+        return i
+
     for U p = 0; p < NUM_PLAYERS; p += 1
         U first = p << 2
         for U particle = first; particle < first + NUM_DEATH_PARTICLES; particle += 1
@@ -2288,6 +2295,9 @@ fn draw_death_effects(U i) U
     return i
 
 fn draw_corpses(U i) U
+    if active_corpses == 0
+        return i
+
     for U c = 0; c < NUM_CORPSES; c += 1
         if corpse_state[c] == 0
             continue
@@ -2303,6 +2313,7 @@ fn draw_corpses(U i) U
 
         if i > 252 || !can_fit_sprite_row(pcy, 1)
             corpse_state[c] = 0
+            active_corpses -= 1
             continue
 
         reserve_sprite_row(pcy, 1)
