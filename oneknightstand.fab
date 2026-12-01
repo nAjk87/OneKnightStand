@@ -91,6 +91,9 @@ ct UU WORLD_HEIGHT_SUBPIXELS = 3840
 ct U HITSTOP_FRAMES = 0
 ct U KILL_FLASH_FRAMES = 10
 ct U RESPAWN_FRAMES = 120
+ct U RESPAWN_INDICATOR_FRAME_HOLD = 7
+ct U RESPAWN_INDICATOR_FRAMES = U(8 * RESPAWN_INDICATOR_FRAME_HOLD)
+ct U RESPAWN_INDICATOR_TILE = 240 // Spritemap x=0, y=120.
 ct UU WIN_RETURN_FRAMES = 300
 ct U STARTING_LIVES = 5
 ct U NO_WINNER = 255
@@ -218,6 +221,7 @@ vars /game_vars
     U[NUM_PLAYERS] clash_flash_timer = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] clash_flash_dir = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] death_timer = U[NUM_PLAYERS](0,0,0,0)
+    U[NUM_PLAYERS] respawn_point
     U[NUM_PLAYERS] player_lives = U[NUM_PLAYERS](5,5,5,5)
     U[NUM_PLAYERS] player_wins = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] player_life_flash_timer = U[NUM_PLAYERS](0,0,0,0)
@@ -267,7 +271,7 @@ vars /game_vars
     U spawn_rng_counter = 0
     U spawn_random_offset = 0
     U hitstop_timer = 0
-    Bool water_enabled = false
+    Bool water_enabled = true
     U water_code_step = 0
     Bool ground_attack_brake_enabled = true
     U ground_brake_code_step = 0
@@ -1650,16 +1654,14 @@ fn respawn_player_at_match_start(U p)
 
     place_player_at_spawn(p, spawn)
 
-fn respawn_player(U p)
-    U spawn = choose_spawn_point(p)
-    place_player_at_spawn(p, spawn)
-
 fn update_death_timers()
     for U p = 0; p < NUM_PLAYERS; p += 1
         if death_timer[p] > 0 && !player_out[p]
             death_timer[p] -= 1
-            if death_timer[p] == 0
-                respawn_player(p)
+            if death_timer[p] == RESPAWN_INDICATOR_FRAMES
+                respawn_point[p] = choose_spawn_point(p)
+            else if death_timer[p] == 0
+                place_player_at_spawn(p, respawn_point[p])
 
 fn store_base_palette()
     for U i = 0; i < len(palette); i += 1
@@ -2421,6 +2423,28 @@ fn draw_water(U i) U
 
     return i
 
+fn draw_respawn_indicators(U i) U
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        U remaining = death_timer[p]
+        if player_out[p] || remaining == 0 || remaining > RESPAWN_INDICATOR_FRAMES
+            continue
+
+        U spawn = respawn_point[p]
+        U y = spawn_point_y_at(spawn)
+        if i > 252 || !can_fit_sprite_row(y, 1)
+            continue
+
+        U elapsed = RESPAWN_INDICATOR_FRAMES - remaining
+        U frame = 0
+        while elapsed >= RESPAWN_INDICATOR_FRAME_HOLD
+            elapsed -= RESPAWN_INDICATOR_FRAME_HOLD
+            frame += 1
+        reserve_sprite_row(y, 1)
+        set_oam(i, spawn_point_x_at(spawn), y, RESPAWN_INDICATOR_TILE + frame, p)
+        i += 4
+
+    return i
+
 fn update_sprites()
     U i = 0
     reset_sprite_row_counts()
@@ -2434,6 +2458,8 @@ fn update_sprites()
         i = draw_title_win_hud(i)
     else
         i = draw_life_hud(i)
+    if !game_over
+        i = draw_respawn_indicators(i)
     i = draw_death_effects(i)
     i = draw_corpses(i)
 
