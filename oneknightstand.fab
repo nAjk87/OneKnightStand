@@ -91,6 +91,8 @@ ct UU WORLD_HEIGHT_SUBPIXELS = 3840
 ct U HITSTOP_FRAMES = 0
 ct U KILL_FLASH_FRAMES = 10
 ct U RESPAWN_FRAMES = 120
+ct U RESPAWN_PROTECTION_FRAMES = 50
+ct U RESPAWN_FAST_BLINK_FRAMES = 20
 ct U RESPAWN_INDICATOR_FRAME_HOLD = 7
 ct U RESPAWN_INDICATOR_FRAMES = U(8 * RESPAWN_INDICATOR_FRAME_HOLD)
 ct U RESPAWN_INDICATOR_TILE = 240 // Spritemap x=0, y=120.
@@ -222,6 +224,7 @@ vars /game_vars
     U[NUM_PLAYERS] clash_flash_dir = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] death_timer = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] respawn_point
+    U[NUM_PLAYERS] respawn_protection_timer
     U[NUM_PLAYERS] player_lives = U[NUM_PLAYERS](5,5,5,5)
     U[NUM_PLAYERS] player_wins = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] player_life_flash_timer = U[NUM_PLAYERS](0,0,0,0)
@@ -1041,6 +1044,10 @@ mode main()
 
         update_bot_inputs()
 
+        for U p = 0; p < NUM_PLAYERS; p += 1
+            if respawn_protection_timer[p] > 0
+                respawn_protection_timer[p] -= 1
+
         if game_over
             update_corpses()
             if winner_player != NO_WINNER
@@ -1373,6 +1380,7 @@ fn reset_match()
         player_life_flash_timer[p] = 0
         player_out[p] = false
         death_timer[p] = 0
+        respawn_protection_timer[p] = 0
         face[p] = 0
         want_face[p] = 0
 
@@ -1467,7 +1475,7 @@ fn check_katanas()
         if katana_time[attacker] >= katana_kill_min && katana_time[attacker] <= katana_kill_max
             for U target = 0; target < NUM_PLAYERS; target += 1
                 if attacker != target
-                    if death_timer[target] == 0 && !player_out[target]
+                    if death_timer[target] == 0 && !player_out[target] && respawn_protection_timer[target] == 0
                         if player_katana_hits_another_player(attacker, target)
                             hits[attacker] |= U(1) << target
 
@@ -1662,6 +1670,7 @@ fn update_death_timers()
                 respawn_point[p] = choose_spawn_point(p)
             else if death_timer[p] == 0
                 place_player_at_spawn(p, respawn_point[p])
+                respawn_protection_timer[p] = RESPAWN_PROTECTION_FRAMES
 
 fn store_base_palette()
     for U i = 0; i < len(palette); i += 1
@@ -2445,13 +2454,20 @@ fn draw_respawn_indicators(U i) U
 
     return i
 
+fn respawn_blink_visible(U remaining) Bool
+    if remaining == 0
+        return true
+    if remaining <= RESPAWN_FAST_BLINK_FRAMES
+        return ((RESPAWN_FAST_BLINK_FRAMES - remaining) & 3) < 2
+    return ((RESPAWN_PROTECTION_FRAMES - remaining) & 7) < 6
+
 fn update_sprites()
     U i = 0
     reset_sprite_row_counts()
     i = draw_water(i)
 
     for U p = 0; p < NUM_PLAYERS; p += 1
-        if death_timer[p] == 0 && !player_out[p]
+        if death_timer[p] == 0 && !player_out[p] && respawn_blink_visible(respawn_protection_timer[p])
             i = draw_player(p, i)
 
     if on_title_screen
@@ -2507,6 +2523,7 @@ fn move_player_x(U p)
         else
             katana_dir[p] = want_face[p]
         katana_time[p] = 121
+        respawn_protection_timer[p] = 0
         // Keep subtle swings from interrupting a louder impact on the noise channel.
         if swing_sfx_block_timer == 0
             puf.play_sfx(puf_sfx_swing)
@@ -2929,7 +2946,7 @@ fn ppu_reset_scroll_16(UU x, UU y)
 
 fn is_solid_metatile(U mt) Bool
     // Marked frame/corner pieces fill the entire 16x16 collision box.
-    if mt == 58 || mt == 59 || mt == 60 || mt == 79 || mt == 94 || mt == 95 || mt == 111
+    if mt == 58 || mt == 59 || mt == 60 || mt == 79 || mt == 94 || mt == 95 || mt == 104 || mt == 111
         return true
 
     if mt < SOLID_METATILE_COUNT
