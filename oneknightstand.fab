@@ -55,7 +55,12 @@ ct U katana_kill_max = 124
 ct U KATANA_FOLLOWTHROUGH_FRAMES = 5
 ct U[6] ground_brake_disable_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_A, BUTTON_A, BUTTON_SELECT)
 ct U[6] water_toggle_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_B, BUTTON_B, BUTTON_SELECT)
-ct U[6] bot_toggle_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_A, BUTTON_B, BUTTON_SELECT)
+// Shared controller-4 input on the lobby screen. After SS, S enters the
+// CPU branch and A enters the block branch. Invalid Select starts a new code.
+ct U TITLE_CPU_CODE_COMPLETE = 10
+ct U TITLE_BLOCK_CODE_COMPLETE = 11
+ct U[10] title_code_after_select = U[10](1, 2, 3, 3, 1, TITLE_CPU_CODE_COMPLETE, 1, 1, 9, TITLE_BLOCK_CODE_COMPLETE)
+ct U[10] title_code_after_a = U[10](0, 0, 6, 4, 0, 0, 7, 8, 0, 0)
 ct U KATANA_RIGHT = 0
 ct U KATANA_LEFT = 64
 ct U KATANA_UP = 1
@@ -144,6 +149,16 @@ ct U KATANA_HORIZONTAL_END_TILE = 226
 ct U KATANA_VERTICAL_START_TILE = 227
 ct U KATANA_VERTICAL_ACTIVE_TILE = 228
 ct U KATANA_VERTICAL_END_TILE = 229
+ct U WHITE_BLOCK_TILE = 234 // Reserved in the sprite pattern table.
+ct UU WHITE_BLOCK_SIZE = 8
+ct U WHITE_BLOCK_LETHAL_EDGE = 4
+ct UU WHITE_BLOCK_WRAP_X = (WORLD_WIDTH_PIXELS - WHITE_BLOCK_SIZE + 1) << 4
+ct UU WHITE_BLOCK_WRAP_Y = (WORLD_HEIGHT_PIXELS - WHITE_BLOCK_SIZE + 1) << 4
+ct U NUM_WHITE_BLOCKS = 3
+ct U NO_WHITE_BLOCK = NUM_WHITE_BLOCKS
+ct U WHITE_BLOCK_PARRY_LOCK = 7
+ct U[8] white_block_lanes = U[8](16, 44, 72, 100, 128, 156, 184, 212)
+ct U[6] white_block_speeds = U[6](20, 24, 29, 35, 42, 50) // Sixteenths of a pixel per frame.
 ct U DEATH_PARTICLE_TILE = 115
 
 ct U HUD_LIFE_HEAD_TILE = PLAYER_IDLE_HEAD_TILE
@@ -204,7 +219,7 @@ vars /game_vars
     Bool bot_mode_enabled = false
     Bool title_cpu_dirty = true
     U[6] title_cpu_background
-    U bot_mode_code_step = 0
+    U title_mode_code_step = 0
     U bot_player_mask = 0 // Assigned at match start; title controls remain human.
     U[NUM_PLAYERS] bot_previous_held
     U[NUM_PLAYERS] bot_move_held
@@ -271,6 +286,22 @@ vars /game_vars
     U[25] base_palette
     U bg_attr_2_anim_timer = 0
     Bool bg_attr_2_anim_on = false
+    Bool white_block_mode = false
+    U white_block_count = 0
+    UU white_block_delay
+    UU white_block_random_state = 1
+    U white_block_entry
+    U white_block_lane
+    U[NUM_WHITE_BLOCKS] white_block_dir
+    U[NUM_WHITE_BLOCKS] white_block_speed_step
+    U[NUM_WHITE_BLOCKS] white_block_parry_lock
+    U[NUM_WHITE_BLOCKS] white_block_last_striker
+    UU[NUM_WHITE_BLOCKS] white_block_x
+    UU[NUM_WHITE_BLOCKS] white_block_y
+    U[NUM_WHITE_BLOCKS] white_block_px
+    U[NUM_WHITE_BLOCKS] white_block_py
+    U[NUM_PLAYERS] white_block_under_player
+
     U spawn_rng_counter = 0
     U spawn_random_offset = 0
     U hitstop_timer = 0
@@ -361,6 +392,11 @@ fn load_screen(CCC/levels my_lvl_pointer)
     ppu_upload_pbz.tiles(@chr_chr, 0)
     state(M30_CHR(chr_bank))
     load_water_chr_tile()
+    if white_block_mode && !on_title_screen && !on_loading_screen
+        // Both CHR bitplanes set every pixel to sprite palette color 3 ($30).
+        ppu_reset_addr($1000 + (UU(WHITE_BLOCK_TILE) << 4))
+        for U i = 0; i < 16; i += 1
+            {PPUDATA}($FF)
 
     // set palette
     load_palette(pal)
@@ -1018,7 +1054,7 @@ mode main()
             swing_sfx_block_timer -= 1
         update_ground_brake_code()
         update_water_code()
-        Bool bot_mode_changed = update_bot_mode_code()
+        Bool title_mode_changed = update_title_mode_code()
         spawn_rng_counter += 1
 
         if on_loading_screen
@@ -1036,7 +1072,7 @@ mode main()
 
         if on_title_screen
             update_title_join_count()
-            if !bot_mode_changed
+            if !title_mode_changed
                 update_title_stage_select()
             if title_join_count >= 2 && any_start_pressed()
                 if title_ready_mask != 0
@@ -1065,11 +1101,15 @@ mode main()
             else
                 update_death_timers()
                 update_corpses()
+                if white_block_mode && !on_title_screen
+                    update_white_blocks()
                 for U p=0; p < NUM_PLAYERS; p+=1
                     if death_timer[p] == 0 && !player_out[p]
                         move_player_x(p)
                         move_player_y(p)
                 check_katanas()
+                if white_block_mode && !on_title_screen && !game_over
+                    check_active_white_blocks()
 
         update_sprites()
         nmi // Wait for the next NMI
@@ -1109,29 +1149,36 @@ fn update_water_code()
     else
         water_code_step = 0
 
-fn update_bot_mode_code() Bool
-    // Only the title screen accepts Player 4: Select x3, A, B, Select.
-    // The mode persists between matches; ownership is selected at each start.
+fn update_title_mode_code() Bool
+    // CPU: Select, Select, Select, A, B, Select.
+    // Block: Select, Select, A, A, A, Select, Select.
     if !on_title_screen || on_loading_screen
-        bot_mode_code_step = 0
+        title_mode_code_step = 0
         return false
-    U pressed = pads[3].pressed
+
+    U pressed = pads[3].pressed & (BUTTON_SELECT | BUTTON_A | BUTTON_B | BUTTON_START)
     if pressed == 0
         return false
 
-    if pressed == bot_toggle_code[bot_mode_code_step]
-        bot_mode_code_step += 1
-        if bot_mode_code_step == 6
-            bot_mode_enabled = !bot_mode_enabled
-            title_cpu_dirty = true
-            bot_mode_code_step = 0
-            return true // Consume final Select; the first three cycled back to the same stage.
-    else if pressed == BUTTON_SELECT
-        if bot_mode_code_step != 3
-            bot_mode_code_step = 1
-    else
-        bot_mode_code_step = 0
+    U next_step = 0
+    if pressed == BUTTON_SELECT
+        next_step = title_code_after_select[title_mode_code_step]
+    else if pressed == BUTTON_A
+        next_step = title_code_after_a[title_mode_code_step]
+    else if pressed == BUTTON_B && title_mode_code_step == 4
+        next_step = 5
 
+    if next_step == TITLE_CPU_CODE_COMPLETE
+        title_mode_code_step = 0
+        bot_mode_enabled = !bot_mode_enabled
+        title_cpu_dirty = true
+        return true
+    if next_step == TITLE_BLOCK_CODE_COMPLETE
+        title_mode_code_step = 0
+        white_block_mode = !white_block_mode
+        return true
+
+    title_mode_code_step = next_step
     return false
 
 // Bots write the normal input fields, keeping physics and combat rules shared.
@@ -1156,6 +1203,11 @@ fn update_bot_inputs()
             else
                 bot_decision_timer[p] -= 1
 
+            if white_block_mode && katana_time[p] >= 119 && katana_time[p] <= 120
+                U attack = bot_white_block_attack(p)
+                if attack != 0
+                    held = attack
+
             if bot_jump_timer[p] > 0
                 held |= BUTTON_A
         else
@@ -1178,12 +1230,22 @@ fn choose_bot_input(U p) U
     Bool target_right = false
     Bool target_above = false
 
-    // At most three opponents, with wrapped Manhattan distance (no pathfinding).
-    for U other = 0; other < NUM_PLAYERS; other += 1
-        if other == p || player_out[other] || death_timer[other] > 0
-            continue
-        U tx = U(player_x[other] >> 4)
-        U ty = U(player_y[other] >> 4)
+    U candidates = NUM_PLAYERS
+    if white_block_mode
+        candidates = white_block_count
+
+    // Choose the closest active target by wrapped Manhattan distance.
+    for U other = 0; other < candidates; other += 1
+        U tx
+        U ty
+        if white_block_mode
+            tx = white_block_px[other]
+            ty = white_block_py[other]
+        else
+            if other == p || player_out[other] || death_timer[other] > 0
+                continue
+            tx = U(player_x[other] >> 4)
+            ty = U(player_y[other] >> 4)
         Bool right = tx > px
         Bool above = ty < py
         UU dx
@@ -1221,6 +1283,9 @@ fn choose_bot_input(U p) U
     if target_right
         held = BUTTON_RIGHT
 
+    if white_block_mode && target_dx <= 3
+        held = 0
+
     // Jump toward higher targets or when horizontal progress has stopped.
     // Holding A briefly gives a useful jump; the release allows a new press.
     if bot_jump_timer[p] == 0
@@ -1230,6 +1295,9 @@ fn choose_bot_input(U p) U
                 bot_jump_timer[p] = BOT_JUMP_HOLD_FRAMES
         else if is_wall_sliding[p]
             bot_jump_timer[p] = BOT_JUMP_HOLD_FRAMES
+
+    if white_block_mode
+        return held
 
     // Hesitate for 1-2 decision intervals (8-16 frames) before attacking.
     // Leaving range cancels the attempt, so bots can miss an opportunity.
@@ -1253,6 +1321,30 @@ fn choose_bot_input(U p) U
         bot_attack_wait[p] = 0
 
     return held
+
+fn bot_white_block_attack(U p) U
+    U px = U(player_x[p] >> 4)
+    U py = U(player_y[p] >> 4)
+    for U block = 0; block < white_block_count; block += 1
+        U dx = white_block_px[block] - px
+        if U(dx + 19) > 38
+            continue
+        U by = white_block_py[block]
+        U dy = by - py
+        U above = py - by
+        if U(dx + 4) <= 8
+            if dy >= 7 && dy <= 19
+                return BUTTON_DOWN | BUTTON_B
+            if above >= 5 && above <= 16
+                return BUTTON_UP | BUTTON_B
+
+        // Wind up slightly ahead of an incoming block, not one leaving reach.
+        if U(dy + 7) <= 14
+            if dx <= 14 || (dx <= 19 && white_block_dir[block] == KATANA_LEFT)
+                return BUTTON_RIGHT | BUTTON_B
+            if dx >= 242 || (dx >= 237 && white_block_dir[block] == KATANA_RIGHT)
+                return BUTTON_LEFT | BUTTON_B
+    return 0
 
 fn any_start_pressed() Bool
     for U p = 0; p < NUM_PLAYERS; p += 1
@@ -1358,8 +1450,16 @@ fn clear_corpses()
     next_corpse_slot = 0
 
 fn reset_match()
+    white_block_count = 0
+    if white_block_mode && !on_title_screen
+        white_block_random_state ^= UU(spawn_rng_counter) << 8
+        if white_block_random_state == 0
+            white_block_random_state = 1
+        white_block_entry = 0
+        white_block_lane = spawn_rng_counter & 7
+        schedule_white_block()
     bot_player_mask = 0
-    bot_mode_code_step = 0
+    title_mode_code_step = 0
     bot_random_state = spawn_rng_counter | U(1)
     game_over = false
     winner_player = NO_WINNER
@@ -1381,6 +1481,7 @@ fn reset_match()
         player_out[p] = false
         death_timer[p] = 0
         respawn_protection_timer[p] = 0
+        white_block_under_player[p] = NO_WHITE_BLOCK
         face[p] = 0
         want_face[p] = 0
 
@@ -1466,18 +1567,19 @@ fn check_katanas()
                     clash_mask |= U(1) << a
                     clash_mask |= U(1) << b
 
-    // Collect every player hit. A player can hit several targets in one frame.
-    for U attacker = 0; attacker < NUM_PLAYERS; attacker += 1
-        if player_out[attacker]
-            continue
-        if death_timer[attacker] > 0
-            continue
-        if katana_time[attacker] >= katana_kill_min && katana_time[attacker] <= katana_kill_max
-            for U target = 0; target < NUM_PLAYERS; target += 1
-                if attacker != target
-                    if death_timer[target] == 0 && !player_out[target] && respawn_protection_timer[target] == 0
-                        if player_katana_hits_another_player(attacker, target)
-                            hits[attacker] |= U(1) << target
+    // The block replaces sword damage during matches, but swords can still clash.
+    if !white_block_mode || on_title_screen
+        for U attacker = 0; attacker < NUM_PLAYERS; attacker += 1
+            if player_out[attacker]
+                continue
+            if death_timer[attacker] > 0
+                continue
+            if katana_time[attacker] >= katana_kill_min && katana_time[attacker] <= katana_kill_max
+                for U target = 0; target < NUM_PLAYERS; target += 1
+                    if attacker != target
+                        if death_timer[target] == 0 && !player_out[target] && respawn_protection_timer[target] == 0
+                            if player_katana_hits_another_player(attacker, target)
+                                hits[attacker] |= U(1) << target
 
     // One sound per resolved frame, even when several swords clash together.
     if clash_mask != 0
@@ -1505,6 +1607,234 @@ fn check_katanas()
             start_player_death(victim, killer)
 
     check_match_over()
+
+fn white_block_random_below(U limit) U
+    while true
+        // The lane comes from a wider state than the preceding edge choice.
+        white_block_random_state ^= white_block_random_state << 7
+        white_block_random_state ^= white_block_random_state >> 9
+        white_block_random_state ^= white_block_random_state << 8
+        U value = U(white_block_random_state)
+        if value < limit
+            return value
+    return 0
+
+fn schedule_white_block()
+    // A block takes at least 186 frames to cross at its starting speed.
+    // Send the next one after 100–150 PAL frames so unhit blocks overlap.
+    white_block_delay = 100 + UU(white_block_random_below(51))
+
+fn launch_white_block(U block)
+    // Rotate edges so there is always a drop from above every third block.
+    // The stride visits all eight lanes on each edge before repeating.
+    UU lane = UU(white_block_lanes[white_block_lane] + (white_block_random_state.b & 7)) << 4
+    if white_block_entry == 0
+        white_block_dir[block] = KATANA_DOWN
+        white_block_x[block] = lane
+        white_block_y[block] = 1 << 4
+    else
+        white_block_y[block] = lane
+        if white_block_entry == 1
+            white_block_dir[block] = KATANA_RIGHT
+            white_block_x[block] = 0
+        else
+            white_block_dir[block] = KATANA_LEFT
+            white_block_x[block] = (WORLD_WIDTH_PIXELS - WHITE_BLOCK_SIZE) << 4
+    white_block_entry += 1
+    if white_block_entry == 3
+        white_block_entry = 0
+    white_block_lane = (white_block_lane + 5) & 7
+
+    white_block_px[block] = U(white_block_x[block] >> 4)
+    white_block_py[block] = U(white_block_y[block] >> 4)
+    white_block_speed_step[block] = 0
+    white_block_parry_lock[block] = 0
+
+// Block coordinates stay in bounds; only the other hitbox can wrap.
+fn white_block_overlaps_x(UU x, UU width, U block_x) Bool
+: +inline
+    return U(x + width - 1) - block_x < U(width + WHITE_BLOCK_SIZE - 1)
+
+fn white_block_overlaps_y(UU y, UU height, U block_y, U block_height) Bool
+: +inline
+    if y >= WORLD_HEIGHT_PIXELS
+        y -= WORLD_HEIGHT_PIXELS
+    UU bottom = y + height
+    if y < UU(block_y) + UU(block_height) && UU(block_y) < bottom
+        return true
+    return bottom > WORLD_HEIGHT_PIXELS && UU(block_y) < bottom - WORLD_HEIGHT_PIXELS
+
+fn white_block_is_platform(U block) Bool
+: +inline
+    return block < white_block_count && white_block_dir[block] != KATANA_UP
+
+fn carry_white_block_rider(U p, U block)
+    UU previous_top = UU(white_block_py[block])
+    UU speed = UU(white_block_speeds[white_block_speed_step[block]])
+    if white_block_dir[block] != KATANA_UP && is_player_on_ground[p]
+        if (player_y[p] >> 4) + PLAYER_BODY_HEIGHT + PLAYER_HEAD_OFFSET + 1 == previous_top && white_block_overlaps_x(player_x[p] >> 4, player_char_width, white_block_px[block])
+            move_white_block_rider(p, block, previous_top, speed)
+            return
+    white_block_under_player[p] = NO_WHITE_BLOCK
+
+fn move_white_block_rider(U p, U block, UU previous_top, UU speed)
+    UU new_top = (white_block_y[block] + speed) >> 4
+    if white_block_dir[block] == KATANA_DOWN
+        if white_block_y[block] + speed >= WHITE_BLOCK_WRAP_Y
+            return
+        UU next_y = landing_py_from_tile_top(new_top)
+        if next_y >= (player_y[p] >> 4)
+            UU left = player_x[p] >> 4
+            UU right = left + player_char_width - 1
+            Bool ignore_platforms = platform_drop_timer[p] > 0
+            UU foot = new_top - 1
+            UU left_ground = landing_top_for_foot(collision_flags_at_pixel(left, foot), left, previous_top - 1, foot, ignore_platforms)
+            UU right_ground = landing_top_for_foot(collision_flags_at_pixel(right, foot), right, previous_top - 1, foot, ignore_platforms)
+            player_y[p] = min(next_y, left_ground, right_ground) << 4
+        return
+
+    if white_block_dir[block] == KATANA_RIGHT
+        if white_block_x[block] + speed >= WHITE_BLOCK_WRAP_X
+            return
+    else if white_block_x[block] < speed
+        return
+
+    UU next_x = (player_x[p] - speed) & (WORLD_WIDTH_SUBPIXELS - 1)
+    UU test_x = next_x >> 4
+    if white_block_dir[block] == KATANA_RIGHT
+        next_x = (player_x[p] + speed) & (WORLD_WIDTH_SUBPIXELS - 1)
+        test_x = ((next_x >> 4) + player_char_width - 1) & (WORLD_WIDTH_PIXELS - 1)
+    if DISABLE_PLAYER_X_COLLISION || !is_wall_at_pixel(p, test_x)
+        player_x[p] = next_x
+
+fn strike_white_block(U block, U p)
+    // Every successful strike accelerates, even without a direction change.
+    white_block_dir[block] = katana_dir[p]
+    if white_block_speed_step[block] < len(white_block_speeds) - 1
+        white_block_speed_step[block] += 1
+    white_block_last_striker[block] = p
+    white_block_parry_lock[block] = WHITE_BLOCK_PARRY_LOCK
+    swing_sfx_block_timer = 8
+    puf.play_sfx(puf_sfx_clash)
+
+fn try_parry_white_block(U block, U x, U y, U swords) Bool
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        if !(swords & (U(1) << p)) || death_timer[p] != 0
+            continue
+        if white_block_parry_lock[block] > 0 && p == white_block_last_striker[block]
+            continue
+        // The sword has no reach beyond this window, including wall-slide offsets.
+        if U(U(player_x[p] >> 4) - x + 24) > 48
+            continue
+        if U(U(player_y[p] >> 4) - y + 40) > 80
+            continue
+        if white_block_overlaps_x(katana_player_hitbox_x(p), katana_player_hitbox_w(p), x)
+            if white_block_overlaps_y(katana_player_hitbox_y(p), katana_player_hitbox_h(p), y, U(WHITE_BLOCK_SIZE))
+                strike_white_block(block, p)
+                return true
+    return false
+
+fn move_white_block(U block)
+: +inline
+    if white_block_parry_lock[block] > 0
+        white_block_parry_lock[block] -= 1
+
+    UU speed = UU(white_block_speeds[white_block_speed_step[block]])
+    Bool wrapped = false
+    if white_block_dir[block] == KATANA_RIGHT
+        white_block_x[block] += speed
+        if white_block_x[block] >= WHITE_BLOCK_WRAP_X
+            white_block_x[block] -= WHITE_BLOCK_WRAP_X
+            wrapped = true
+    else if white_block_dir[block] == KATANA_LEFT
+        if white_block_x[block] < speed
+            white_block_x[block] += WHITE_BLOCK_WRAP_X
+            wrapped = true
+        white_block_x[block] -= speed
+    else if white_block_dir[block] == KATANA_DOWN
+        white_block_y[block] += speed
+        if white_block_y[block] >= WHITE_BLOCK_WRAP_Y
+            white_block_y[block] -= WHITE_BLOCK_WRAP_Y
+            wrapped = true
+    else
+        if white_block_y[block] < speed
+            white_block_y[block] += WHITE_BLOCK_WRAP_Y
+            wrapped = true
+        white_block_y[block] -= speed
+
+    // Keep the entire 8x8 sprite visible on either side of the wrap.
+    white_block_px[block] = U(white_block_x[block] >> 4)
+    white_block_py[block] = U(white_block_y[block] >> 4)
+    if wrapped
+        for U p = 0; p < NUM_PLAYERS; p += 1
+            if white_block_under_player[p] == block
+                white_block_under_player[p] = NO_WHITE_BLOCK
+
+fn update_white_blocks()
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        U riding = white_block_under_player[p]
+        if riding != NO_WHITE_BLOCK
+            if !player_out[p] && death_timer[p] == 0 && riding < white_block_count
+                carry_white_block_rider(p, riding)
+            else
+                white_block_under_player[p] = NO_WHITE_BLOCK
+
+    for U block = 0; block < white_block_count; block += 1
+        move_white_block(block)
+    if white_block_count < NUM_WHITE_BLOCKS
+        if white_block_delay > 0
+            white_block_delay -= 1
+        if white_block_delay == 0
+            launch_white_block(white_block_count)
+            white_block_count += 1
+            if white_block_count < NUM_WHITE_BLOCKS
+                schedule_white_block()
+
+fn check_active_white_blocks()
+    U swords = 0
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        if !player_out[p] && death_timer[p] == 0 && katana_time[p] >= katana_kill_min && katana_time[p] <= katana_kill_max
+            swords |= U(1) << p
+    for U block = 0; block < white_block_count; block += 1
+        if game_over
+            break
+        check_white_block_hits(block, swords)
+
+fn check_white_block_hits(U block, U swords)
+: +inline
+    U x = white_block_px[block]
+    U y = white_block_py[block]
+    if swords != 0
+        try_parry_white_block(block, x, y, swords)
+
+    // The full sprite is used for parries and platforms. Only its leading
+    // half deals damage, using the direction after any parry this frame.
+    U hit_width = U(WHITE_BLOCK_SIZE)
+    U hit_height = U(WHITE_BLOCK_SIZE)
+    U dir = white_block_dir[block]
+    if dir == KATANA_LEFT || dir == KATANA_RIGHT
+        hit_width = WHITE_BLOCK_LETHAL_EDGE
+        if dir == KATANA_RIGHT
+            x += U(WHITE_BLOCK_SIZE) - WHITE_BLOCK_LETHAL_EDGE
+    else
+        hit_height = WHITE_BLOCK_LETHAL_EDGE
+        if dir == KATANA_DOWN
+            y += U(WHITE_BLOCK_SIZE) - WHITE_BLOCK_LETHAL_EDGE
+    U reach_x = U(player_char_width) + hit_width - 1
+
+    Bool killed = false
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        if player_out[p] || death_timer[p] != 0 || respawn_protection_timer[p] != 0
+            continue
+        if white_block_parry_lock[block] > 0 && p == white_block_last_striker[block]
+            continue
+        U player_right = U((player_x[p] >> 4) + player_char_width - 1)
+        if player_right - x < reach_x
+            if white_block_overlaps_y(player_y[p] >> 4, player_char_height, y, hit_height)
+                start_player_death(p, p)
+                killed = true
+    if killed
+        check_match_over()
 
 fn start_player_death(U p, U attacker)
     swing_sfx_block_timer = 8
@@ -2464,6 +2794,11 @@ fn respawn_blink_visible(U remaining) Bool
 fn update_sprites()
     U i = 0
     reset_sprite_row_counts()
+    if white_block_mode && !on_title_screen && !game_over
+        for U block = 0; block < white_block_count; block += 1
+            reserve_sprite_row(white_block_py[block], 1)
+            set_oam(i, white_block_px[block], white_block_py[block], WHITE_BLOCK_TILE, 0)
+            i += 4
     i = draw_water(i)
 
     for U p = 0; p < NUM_PLAYERS; p += 1
@@ -2524,6 +2859,12 @@ fn move_player_x(U p)
             katana_dir[p] = want_face[p]
         katana_time[p] = 121
         respawn_protection_timer[p] = 0
+        if katana_dir[p] == KATANA_DOWN && white_block_mode && !on_title_screen
+            U riding = white_block_under_player[p]
+            if riding != NO_WHITE_BLOCK && white_block_is_platform(riding) && is_player_on_ground[p]
+                if white_block_overlaps_x(player_x[p] >> 4, player_char_width, white_block_px[riding])
+                    strike_white_block(riding, p)
+                    return
         // Keep subtle swings from interrupting a louder impact on the noise channel.
         if swing_sfx_block_timer == 0
             puf.play_sfx(puf_sfx_swing)
@@ -2753,6 +3094,8 @@ fn normal_y_mov(U p)
         wall_jump_grace_dir[p] = wall_dir
 
     if (pads[p].pressed & BUTTON_A) && is_player_on_ground[p]
+        if white_block_mode
+            white_block_under_player[p] = NO_WHITE_BLOCK
         if pads[p].held & BUTTON_DOWN
             platform_drop_timer[p] = PLATFORM_DROP_THROUGH_FRAMES
             is_player_on_ground[p] = false
@@ -2891,6 +3234,20 @@ fn apply_position_y_subpixel(U p, U wall_dir)
             UU right_landing_py = landing_top_for_foot(right_flags, px_right, old_foot_y, new_foot_y, ignore_platforms)
             if right_landing_py < landing_py
                 landing_py = right_landing_py
+
+        if white_block_mode && !on_title_screen
+            white_block_under_player[p] = NO_WHITE_BLOCK
+        if !ignore_platforms && white_block_mode && !on_title_screen
+            for U block = 0; block < white_block_count; block += 1
+                if white_block_dir[block] == KATANA_UP
+                    continue
+                UU block_top = UU(white_block_py[block])
+                if block_top > PLAYER_BODY_HEIGHT + PLAYER_HEAD_OFFSET && old_foot_y < block_top && new_foot_y >= block_top
+                    if white_block_overlaps_x(px_left, player_char_width, white_block_px[block])
+                        UU block_landing_py = landing_py_from_tile_top(block_top)
+                        if block_landing_py < landing_py
+                            landing_py = block_landing_py
+                            white_block_under_player[p] = block
 
         if landing_py < WORLD_HEIGHT_PIXELS
             player_y[p] = landing_py << 4
