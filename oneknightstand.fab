@@ -1,7 +1,7 @@
 
 
 mapfab(raw, "yee2.mapfab", "chr", "palette", "metatiles", "level")
-audio(puf1_music, "audio/music.txt")
+audio(puf1_music, "audio/title-pastel-puf.txt")
 audio(puf1_sfx, "audio/kill.txt", "audio/kill.nsf")
 
 ct U NUM_PLAYERS = 4
@@ -264,9 +264,6 @@ vars /game_vars
     Bool light_sfx_played_this_frame = false
     U active_death_particles = 0
     U active_corpses = 0
-    U music_random_state = 93
-    Bool music_intro_playing = false
-    U music_loop_track = 0
     Bool palette_dirty = false
     U[25] base_palette
     U bg_attr_2_anim_timer = 0
@@ -946,51 +943,13 @@ nmi main_nmi()
     ppu_reset_scroll_16(0, 0)
 
     if AUDIO_PROCESS_ENABLED
-        // PAL tempo experiment: six audio ticks per five hardware frames.
-        // This also speeds up SFX; all audio work remains after PPU operations.
-        process_audio_tick()
-        pal_audio_counter += 1
-        if pal_audio_counter == 5
-            pal_audio_counter = 0
-            process_audio_tick()
-
-fn process_audio_tick()
-    U audio_flags = PUF_DEFAULT
-    if music_intro_playing
-        audio_flags = PUF_DEFAULT & ~PUF_LOOP
-    if puf.process(audio_flags) && music_intro_playing
-        music_intro_playing = false
-        puf.play_track(music_loop_track)
-
-fn start_music_intro(U intro_track, U loop_track)
-    music_loop_track = loop_track
-    music_intro_playing = true
-    puf.play_track(intro_track)
-
-fn start_match_music()
-    // Separate RNG so music choices do not change bots or spawn positions.
-    music_random_state ^= spawn_rng_counter
-    if music_random_state == 0
-        music_random_state = 93
-    // Five match songs; reject the three unused three-bit values.
-    U music_choice = 7
-    while music_choice >= 5
-        U low_bit = music_random_state & U(1)
-        music_random_state >>= 1
-        if low_bit
-            music_random_state ^= U($B8)
-        music_choice = music_random_state & U(7)
-    music_intro_playing = false
-    if music_choice == 0
-        start_music_intro(puf_track_unbreakable_determination_intro, puf_track_unbreakable_determination)
-    else if music_choice == 1
-        puf.play_track(puf_track_battle_theme)
-    else if music_choice == 2
-        puf.play_track(puf_track_skull_man)
-    else if music_choice == 3
-        start_music_intro(puf_track_smurfs_intro, puf_track_smurfs)
-    else
-        start_music_intro(puf_track_gremlins_office_intro, puf_track_gremlins_office)
+        puf.process(PUF_DEFAULT)
+        if on_loading_screen || on_title_screen
+            // Four ticks per title row at six ticks per five PAL frames.
+            pal_audio_counter += 1
+            if pal_audio_counter == 5
+                pal_audio_counter = 0
+                puf.process(PUF_DEFAULT)
 
 mode main()
 : nmi main_nmi
@@ -1005,7 +964,7 @@ mode main()
     {NOISE_VOL}($30)
     {SND_CHN}($0F)
     load_screen(@lev_loading)
-    start_music_intro(puf_track_aquatic_ambience_intro, puf_track_aquatic_ambience)
+    puf.play_track(puf_track_last_knight_standing_title)
     hide_oam(0)
     // Tell the NES to trigger NMI once per frame:
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
@@ -1278,6 +1237,9 @@ fn update_title_stage_select()
 
 fn start_selected_stage()
     U ready_mask = title_ready_mask
+    {PPUCTRL}(0)
+    puf.stop(0)
+    {SND_CHN}(0)
     on_title_screen = false
 
     if title_selected_stage == 3
@@ -1296,14 +1258,17 @@ fn start_selected_stage()
             player_out[p] = true
             death_timer[p] = 0
 
-    start_match_music()
+    pal_audio_counter = 0
+    {SND_CHN}($0F)
+    puf.play_track(puf_track_pastel_grey_palace)
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
 
 fn return_to_title_screen()
-    music_intro_playing = false
-    puf.stop(0)
-    // PUF stop resets the sequencer but leaves a looping DPCM sample running.
-    {SND_CHN}($0F) // Disable DPCM; keep the four ordinary channels enabled.
+    Bool restart_title_music = game_over
+    if restart_title_music
+        {PPUCTRL}(0)
+        puf.stop(0)
+        {SND_CHN}(0)
     if winner_player != NO_WINNER
         if player_wins[winner_player] < STARTING_LIVES
             player_wins[winner_player] += 1
@@ -1315,6 +1280,10 @@ fn return_to_title_screen()
 
     load_screen(@lev_title)
     reset_match()
+    if restart_title_music
+        pal_audio_counter = 0
+        {SND_CHN}($0F)
+        puf.play_track(puf_track_last_knight_standing_title)
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
 
 fn player_in_title_join_zone(U p) Bool

@@ -1,0 +1,5 @@
+// Generated in playback order from the NSF export by convert.py.
+// $FF leaves the DMC DAC level unchanged.
+omni data /puf
+    [] title_dpcm_dac
+        U[](255, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255)

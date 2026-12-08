@@ -576,6 +576,9 @@ asm fn puf(U arg) Bool
             lda (&puf_dpcm_pattern_ptr.a), y
             tax
         beq silence_dpcm
+        // End any previous DMA transfer before setting up the next hit.
+        lda #$0F
+        sta $4015
         lda &puf_dpcm_rate-1, x
         and #%01001111
         sta $4010
@@ -583,9 +586,12 @@ asm fn puf(U arg) Bool
         sta $4012
         lda &puf_dpcm_length-1, x
         sta $4013
-        lda #32
+        // The title score only resets the DAC on selected sample triggers.
+        lda &title_dpcm_dac-1, x
+        bmi keep_dpcm_dac
         sta $4011
-        lsr // A = 16
+    label keep_dpcm_dac
+        lda #16
     label silence_dpcm
         ora #%00001111
         sta $4015
