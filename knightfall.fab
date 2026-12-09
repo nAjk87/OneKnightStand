@@ -65,6 +65,10 @@ ct U KATANA_RIGHT = 0
 ct U KATANA_LEFT = 64
 ct U KATANA_UP = 1
 ct U KATANA_DOWN = 2
+ct U KATANA_CHARGE_FRAMES = 101 // State 1 starts the swing, then 100 held frames at 50 Hz.
+ct U KATANA_SHOT_SPEED = 4
+ct U KATANA_SHOT_SIZE = 8
+ct U KATANA_NO_SHOT = 255
 ct Bool DISABLE_PLAYER_X_COLLISION = false
 ct U GROUND_ACCEL = 2
 ct U AIR_ACCEL = 1
@@ -226,6 +230,10 @@ vars /game_vars
     U[NUM_PLAYERS] katana_time = U[NUM_PLAYERS](120,120,120,120)
     U[NUM_PLAYERS] katana_followthrough_timer = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] katana_dir = U[NUM_PLAYERS](0,0,0,0)
+    U[NUM_PLAYERS] katana_charge
+    U[NUM_PLAYERS] katana_shot_x
+    U[NUM_PLAYERS] katana_shot_y
+    U[NUM_PLAYERS] katana_shot_dir
     U[NUM_PLAYERS] clash_flash_timer = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] clash_flash_dir = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] death_timer = U[NUM_PLAYERS](0,0,0,0)
@@ -1056,6 +1064,8 @@ mode main()
                         move_player_x(p)
                         move_player_y(p)
                 check_katanas()
+                if !on_title_screen && !game_over
+                    update_katana_shots()
 
         update_sprites()
         nmi // Wait for the next NMI
@@ -1372,6 +1382,8 @@ fn reset_match()
         bot_jump_timer[p] = 0
         bot_last_x[p] = 0
         bot_attack_wait[p] = 0
+        katana_charge[p] = 0
+        katana_shot_dir[p] = KATANA_NO_SHOT
         player_lives[p] = STARTING_LIVES
         player_life_flash_timer[p] = 0
         player_out[p] = false
@@ -1498,16 +1510,20 @@ fn check_katanas()
                         killer = attacker
                         break
 
-            start_player_death(victim, killer)
+            start_player_death(victim, killer, katana_dir[killer])
 
     check_match_over()
 
-fn start_player_death(U p, U attacker)
+fn start_player_death(U p, U attacker, U attack_dir)
+    katana_charge[p] = 0
     swing_sfx_block_timer = 8
     puf.play_sfx(puf_sfx_kill)
     hitstop_timer = HITSTOP_FRAMES
-    start_player_corpse(p, attacker)
-    spawn_death_particles(p, attacker)
+    U impact_face = want_face[attacker]
+    if attack_dir == KATANA_RIGHT || attack_dir == KATANA_LEFT
+        impact_face = attack_dir
+    start_player_corpse(p, impact_face)
+    spawn_death_particles(p, impact_face)
 
     if on_title_screen
         death_timer[p] = RESPAWN_FRAMES
@@ -1560,7 +1576,7 @@ fn allocate_corpse_slot() U
 
     return slot
 
-fn start_player_corpse(U p, U attacker)
+fn start_player_corpse(U p, U impact_face)
     U c = allocate_corpse_slot()
     if corpse_state[c] == 0
         active_corpses += 1
@@ -1578,11 +1594,7 @@ fn start_player_corpse(U p, U attacker)
     corpse_palette[c] = p
     corpse_moving_up[c] = true
 
-    // Throw the body horizontally in the direction of the killing attack.
-    if katana_dir[attacker] == KATANA_RIGHT || katana_dir[attacker] == KATANA_LEFT
-        corpse_dir[c] = katana_dir[attacker]
-    else
-        corpse_dir[c] = want_face[attacker]
+    corpse_dir[c] = impact_face
 
 fn current_spawn_point_count() U
     if title_selected_stage == 3
@@ -1808,12 +1820,8 @@ fn update_corpses()
                     corpse_y_vel[c] = 0
                     corpse_state[c] = 2
 
-fn spawn_death_particles(U p, U attacker)
+fn spawn_death_particles(U p, U blood_dir)
     U first = p << 2
-    U blood_dir = want_face[attacker]
-
-    if katana_dir[attacker] == KATANA_RIGHT || katana_dir[attacker] == KATANA_LEFT
-        blood_dir = katana_dir[attacker]
 
     for U particle = 0; particle < NUM_DEATH_PARTICLES; particle += 1
         U i = first + particle
@@ -2527,6 +2535,91 @@ fn draw_respawn_indicators(U i) U
 
     return i
 
+fn advance_katana_shot(U p) Bool
+    U dir = katana_shot_dir[p]
+    U x = katana_shot_x[p]
+    U y = katana_shot_y[p]
+    if dir == KATANA_RIGHT
+        if UU(x) + UU(KATANA_SHOT_SPEED) >= WORLD_WIDTH_PIXELS
+            return false
+        katana_shot_x[p] = x + KATANA_SHOT_SPEED
+    else if dir == KATANA_LEFT
+        if x < KATANA_SHOT_SPEED
+            return false
+        katana_shot_x[p] = x - KATANA_SHOT_SPEED
+    else if dir == KATANA_UP
+        if y < KATANA_SHOT_SPEED
+            return false
+        katana_shot_y[p] = y - KATANA_SHOT_SPEED
+    else
+        if UU(y) + UU(KATANA_SHOT_SPEED) >= WORLD_HEIGHT_PIXELS
+            return false
+        katana_shot_y[p] = y + KATANA_SHOT_SPEED
+    return true
+
+fn update_katana_shots()
+    Bool hit = false
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        if katana_charge[p] > 0
+            if pads[p].held & BUTTON_B
+                if katana_charge[p] < KATANA_CHARGE_FRAMES
+                    katana_charge[p] += 1
+            else
+                if katana_charge[p] == KATANA_CHARGE_FRAMES
+                    katana_shot_x[p] = U(player_x[p] >> 4)
+                    katana_shot_y[p] = U(player_y[p] >> 4)
+                    katana_shot_dir[p] = want_face[p]
+                    if pads[p].held & BUTTON_UP
+                        katana_shot_dir[p] = KATANA_UP
+                    else if pads[p].held & BUTTON_DOWN
+                        katana_shot_dir[p] = KATANA_DOWN
+                    if swing_sfx_block_timer == 0
+                        puf.play_sfx(puf_sfx_swing)
+                katana_charge[p] = 0
+
+        U dir = katana_shot_dir[p]
+        if dir == KATANA_NO_SHOT
+            continue
+        if !advance_katana_shot(p)
+            katana_shot_dir[p] = KATANA_NO_SHOT
+            continue
+
+        UU x = UU(katana_shot_x[p])
+        UU y = UU(katana_shot_y[p])
+        for U target = 0; target < NUM_PLAYERS; target += 1
+            if target == p || player_out[target] || death_timer[target] != 0 || respawn_protection_timer[target] != 0
+                continue
+            UU target_y = player_y[target] >> 4
+            if y + UU(KATANA_SHOT_SIZE) <= target_y || target_y + player_char_height <= y
+                continue
+            UU target_x = player_x[target] >> 4
+            if x + UU(KATANA_SHOT_SIZE) > target_x && target_x + player_char_width > x
+                start_player_death(target, p, dir)
+                hit = true
+
+    if hit
+        check_match_over()
+
+fn draw_katana_shots(U i) U
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        U dir = katana_shot_dir[p]
+        U y = katana_shot_y[p]
+        if dir == KATANA_NO_SHOT || i > 252 || !can_fit_sprite_row(y, 1)
+            continue
+        U tile = katana_horizontal_sprite_tiles[0]
+        U attr = p
+        if dir == KATANA_LEFT
+            attr |= ATTR_H_FLIP
+        else if dir == KATANA_UP || dir == KATANA_DOWN
+            tile = katana_vertical_sprite_tiles[0]
+            if dir == KATANA_UP
+                attr |= ATTR_V_FLIP
+
+        reserve_sprite_row(y, 1)
+        set_oam(i, katana_shot_x[p], y, tile, attr)
+        i += 4
+    return i
+
 fn respawn_blink_visible(U remaining) Bool
     if remaining == 0
         return true
@@ -2541,8 +2634,11 @@ fn update_sprites()
 
     for U p = 0; p < NUM_PLAYERS; p += 1
         if death_timer[p] == 0 && !player_out[p] && respawn_blink_visible(respawn_protection_timer[p])
-            i = draw_player(p, i)
+            if on_title_screen || game_over || katana_charge[p] != KATANA_CHARGE_FRAMES || (spawn_rng_counter & U(4)) == 0
+                i = draw_player(p, i)
 
+    if !on_title_screen && !game_over
+        i = draw_katana_shots(i)
     if on_title_screen
         i = draw_title_win_hud(i)
     else
@@ -2596,6 +2692,8 @@ fn move_player_x(U p)
         else
             katana_dir[p] = want_face[p]
         katana_time[p] = 121
+        if !on_title_screen && !game_over
+            katana_charge[p] = 1
         respawn_protection_timer[p] = 0
         // Keep subtle swings from interrupting a louder impact on the noise channel.
         if swing_sfx_block_timer == 0
