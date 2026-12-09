@@ -2,4 +2,4 @@
 
 : "${NESFAB:=nesfab-1-8.exe}"
 
-wine "$NESFAB" oneknightstand.cfg
+wine "$NESFAB" knightfall.cfg

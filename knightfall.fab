@@ -964,7 +964,7 @@ mode main()
     {NOISE_VOL}($30)
     {SND_CHN}($0F)
     load_screen(@lev_loading)
-    puf.play_track(puf_track_last_knight_standing_title)
+    puf.play_track(puf_track_knightfall_title)
     hide_oam(0)
     // Tell the NES to trigger NMI once per frame:
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
@@ -1283,7 +1283,7 @@ fn return_to_title_screen()
     if restart_title_music
         pal_audio_counter = 0
         {SND_CHN}($0F)
-        puf.play_track(puf_track_last_knight_standing_title)
+        puf.play_track(puf_track_knightfall_title)
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
 
 fn player_in_title_join_zone(U p) Bool

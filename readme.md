@@ -1,5 +1,5 @@
-# OneKnightStand
-<img width="700" alt="OneKnightStand multiplayer lobby" src="screenshot.png" />
+# Knightfall
+<img width="700" alt="Knightfall multiplayer lobby" src="screenshot.png" />
 
 A local multiplayer NES knight fighting game written in NESfab.
 
@@ -20,10 +20,10 @@ NESFAB=/path/to/nesfab-1-8.exe ./build.sh
 Or run NESfab directly:
 
 ```sh
-wine /path/to/nesfab-1-8.exe oneknightstand.cfg
+wine /path/to/nesfab-1-8.exe knightfall.cfg
 ```
 
-The ROM is written to `oneknightstand.nes`.
+The ROM is written to `knightfall.nes`.
 
 ## Notes
 

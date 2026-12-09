@@ -2,7 +2,7 @@
 # Module version 0450
 
 # INFO block
-TITLE           "OneKnightStand - SFX"
+TITLE           "Knightfall - SFX"
 AUTHOR          "Niklas Pettersson"
 COPYRIGHT       "All rights reserved"
 
