@@ -66,7 +66,9 @@ ct U KATANA_LEFT = 64
 ct U KATANA_UP = 1
 ct U KATANA_DOWN = 2
 ct U KATANA_CHARGE_FRAMES = 101 // State 1 starts the swing, then 100 held frames at 50 Hz.
-ct U KATANA_SHOT_SPEED = 4
+// Sixteenths of a pixel per frame, scaled by 1.2 per parry.
+// Cap the step at the shot width so collisions can't skip past a target.
+ct U[9] katana_shot_speeds = U[9](32, 38, 46, 55, 66, 80, 96, 115, 128)
 ct U KATANA_SHOT_SIZE = 8
 ct U KATANA_NO_SHOT = 255
 ct Bool DISABLE_PLAYER_X_COLLISION = false
@@ -234,6 +236,9 @@ vars /game_vars
     U[NUM_PLAYERS] katana_shot_x
     U[NUM_PLAYERS] katana_shot_y
     U[NUM_PLAYERS] katana_shot_dir
+    U[NUM_PLAYERS] katana_shot_owner
+    U[NUM_PLAYERS] katana_shot_speed_step
+    U[NUM_PLAYERS] katana_shot_subpixel
     U[NUM_PLAYERS] clash_flash_timer = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] clash_flash_dir = U[NUM_PLAYERS](0,0,0,0)
     U[NUM_PLAYERS] death_timer = U[NUM_PLAYERS](0,0,0,0)
@@ -1152,6 +1157,12 @@ fn update_bot_inputs()
             else
                 bot_decision_timer[p] -= 1
 
+            // Incoming shots get a per-frame reaction, independent of chase decisions.
+            if (katana_time[p] == 119 || katana_time[p] == 120) && !(bot_previous_held[p] & BUTTON_B)
+                U parry = bot_parry_input(p)
+                if parry != 0
+                    held = parry
+
             if bot_jump_timer[p] > 0
                 held |= BUTTON_A
         else
@@ -1163,6 +1174,35 @@ fn update_bot_inputs()
         pads[p].pressed = (~bot_previous_held[p]) & held
         pads[p].released = (~held) & bot_previous_held[p]
         bot_previous_held[p] = held
+
+fn bot_parry_input(U p) U
+    UU px = katana_hitbox_anchor_x(p)
+    UU py = player_y[p] >> 4
+    for U shot = 0; shot < NUM_PLAYERS; shot += 1
+        U dir = katana_shot_dir[shot]
+        if dir == KATANA_NO_SHOT || katana_shot_owner[shot] == p
+            continue
+
+        UU x = UU(katana_shot_x[shot])
+        UU y = UU(katana_shot_y[shot])
+        UU step = UU((katana_shot_speeds[katana_shot_speed_step[shot]] + katana_shot_subpixel[shot]) >> 4)
+        // Check the approaching edge against the sword lane. The shot moves
+        // after the bot's input, so start the swing just before contact.
+        if dir == KATANA_LEFT || dir == KATANA_RIGHT
+            if y >= py + 3 || y + UU(KATANA_SHOT_SIZE) <= py
+                continue
+            if dir == KATANA_RIGHT && x < px && x + step + UU(KATANA_SHOT_SIZE) + 6 >= px
+                return BUTTON_B | BUTTON_LEFT
+            if dir == KATANA_LEFT && x >= px && x <= px + 14 + step
+                return BUTTON_B | BUTTON_RIGHT
+        else
+            if x >= px + 3 || x + UU(KATANA_SHOT_SIZE) <= px
+                continue
+            if dir == KATANA_DOWN && y < py && y + step + UU(KATANA_SHOT_SIZE) + 8 >= py
+                return BUTTON_B | BUTTON_UP
+            if dir == KATANA_UP && y >= py && y <= py + 22 + step
+                return BUTTON_B | BUTTON_DOWN
+    return 0
 
 fn choose_bot_input(U p) U
     U px = U(player_x[p] >> 4)
@@ -2536,26 +2576,48 @@ fn draw_respawn_indicators(U i) U
     return i
 
 fn advance_katana_shot(U p) Bool
+    U distance = katana_shot_speeds[katana_shot_speed_step[p]] + katana_shot_subpixel[p]
+    U pixels = distance >> 4
+    katana_shot_subpixel[p] = distance & U(15)
     U dir = katana_shot_dir[p]
     U x = katana_shot_x[p]
     U y = katana_shot_y[p]
     if dir == KATANA_RIGHT
-        if UU(x) + UU(KATANA_SHOT_SPEED) >= WORLD_WIDTH_PIXELS
+        if UU(x) + UU(pixels) >= WORLD_WIDTH_PIXELS
             return false
-        katana_shot_x[p] = x + KATANA_SHOT_SPEED
+        katana_shot_x[p] = x + pixels
     else if dir == KATANA_LEFT
-        if x < KATANA_SHOT_SPEED
+        if x < pixels
             return false
-        katana_shot_x[p] = x - KATANA_SHOT_SPEED
+        katana_shot_x[p] = x - pixels
     else if dir == KATANA_UP
-        if y < KATANA_SHOT_SPEED
+        if y < pixels
             return false
-        katana_shot_y[p] = y - KATANA_SHOT_SPEED
+        katana_shot_y[p] = y - pixels
     else
-        if UU(y) + UU(KATANA_SHOT_SPEED) >= WORLD_HEIGHT_PIXELS
+        if UU(y) + UU(pixels) >= WORLD_HEIGHT_PIXELS
             return false
-        katana_shot_y[p] = y + KATANA_SHOT_SPEED
+        katana_shot_y[p] = y + pixels
     return true
+
+fn katana_shot_parrier(U owner, UU x, UU y) U
+    // Clip the shot to the screen before testing against wrapping swords.
+    UU w = UU(KATANA_SHOT_SIZE)
+    UU h = UU(KATANA_SHOT_SIZE)
+    if x + w > WORLD_WIDTH_PIXELS
+        w = WORLD_WIDTH_PIXELS - x
+    if y + h > WORLD_HEIGHT_PIXELS
+        h = WORLD_HEIGHT_PIXELS - y
+
+    for U p = 0; p < NUM_PLAYERS; p += 1
+        if p == owner || player_out[p] || death_timer[p] != 0
+            continue
+        if katana_time[p] < katana_kill_min || katana_time[p] > katana_kill_max
+            continue
+        if x_ranges_overlap_wrapped(x, w, katana_clash_hitbox_x(p), katana_clash_hitbox_w(p))
+            if y_ranges_overlap_wrapped(y, h, katana_clash_hitbox_y(p), katana_clash_hitbox_h(p))
+                return p
+    return NUM_PLAYERS
 
 fn update_katana_shots()
     Bool hit = false
@@ -2568,6 +2630,9 @@ fn update_katana_shots()
                 if katana_charge[p] == KATANA_CHARGE_FRAMES
                     katana_shot_x[p] = U(player_x[p] >> 4)
                     katana_shot_y[p] = U(player_y[p] >> 4)
+                    katana_shot_owner[p] = p
+                    katana_shot_speed_step[p] = 0
+                    katana_shot_subpixel[p] = 0
                     katana_shot_dir[p] = want_face[p]
                     if pads[p].held & BUTTON_UP
                         katana_shot_dir[p] = KATANA_UP
@@ -2586,15 +2651,26 @@ fn update_katana_shots()
 
         UU x = UU(katana_shot_x[p])
         UU y = UU(katana_shot_y[p])
+        U owner = katana_shot_owner[p]
+        U parrier = katana_shot_parrier(owner, x, y)
+        if parrier != NUM_PLAYERS
+            katana_shot_owner[p] = parrier
+            katana_shot_dir[p] = katana_dir[parrier]
+            if katana_shot_speed_step[p] < U(len(katana_shot_speeds) - 1)
+                katana_shot_speed_step[p] += 1
+            swing_sfx_block_timer = 8
+            puf.play_sfx(puf_sfx_clash)
+            continue
+
         for U target = 0; target < NUM_PLAYERS; target += 1
-            if target == p || player_out[target] || death_timer[target] != 0 || respawn_protection_timer[target] != 0
+            if target == owner || player_out[target] || death_timer[target] != 0 || respawn_protection_timer[target] != 0
                 continue
             UU target_y = player_y[target] >> 4
             if y + UU(KATANA_SHOT_SIZE) <= target_y || target_y + player_char_height <= y
                 continue
             UU target_x = player_x[target] >> 4
             if x + UU(KATANA_SHOT_SIZE) > target_x && target_x + player_char_width > x
-                start_player_death(target, p, dir)
+                start_player_death(target, owner, dir)
                 hit = true
 
     if hit
@@ -2607,7 +2683,7 @@ fn draw_katana_shots(U i) U
         if dir == KATANA_NO_SHOT || i > 252 || !can_fit_sprite_row(y, 1)
             continue
         U tile = katana_horizontal_sprite_tiles[0]
-        U attr = p
+        U attr = katana_shot_owner[p]
         if dir == KATANA_LEFT
             attr |= ATTR_H_FLIP
         else if dir == KATANA_UP || dir == KATANA_DOWN
