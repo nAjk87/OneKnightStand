@@ -9,10 +9,7 @@ ct U[NUM_PLAYERS] loading_knight_tile_x = U[NUM_PLAYERS](3, 6, 18, 26)
 ct U[NUM_PLAYERS] loading_knight_tile_y = U[NUM_PLAYERS](3, 15, 9, 12)
 ct U[8] loading_swing_order = U[8](0, 2, 1, 3, 0, 2, 3, 1)
 ct Bool[8] loading_swing_turn = Bool[8](false, false, true, false, true, true, true, false)
-ct U[8] loading_swing_delays = U[8](78, 123, 61, 143, 92, 54, 116, 87)
 ct Bool AUDIO_PROCESS_ENABLED = true
-ct U BOT_DECISION_FRAMES = 8
-ct U BOT_JUMP_HOLD_FRAMES = 12
 
 ct UU player_char_width = 8
 ct UU player_char_height = 8
@@ -47,7 +44,6 @@ ct U PLATFORM_TOP_METATILE_A = 62
 ct U PLATFORM_TOP_METATILE_B = 63
 ct U PLATFORM_TOP_METATILE_C = 78
 ct UU PLATFORM_TOP_HEIGHT = 1
-ct U PLATFORM_DROP_THROUGH_FRAMES = 10
 ct U COLL_SOLID = 1
 ct U COLL_PLATFORM = 2
 ct U COLL_LEFT_HALF = 4
@@ -56,8 +52,6 @@ ct U COLL_TOP_HALF = 16
 ct U COLL_BOTTOM_HALF = 32
 
 ct U katana_kill_min = 121
-ct U katana_kill_max = 124
-ct U KATANA_FOLLOWTHROUGH_FRAMES = 5
 ct U[6] ground_brake_disable_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_A, BUTTON_A, BUTTON_SELECT)
 ct U[6] water_toggle_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_B, BUTTON_B, BUTTON_SELECT)
 ct U[6] bot_toggle_code = U[6](BUTTON_SELECT, BUTTON_SELECT, BUTTON_SELECT, BUTTON_A, BUTTON_B, BUTTON_SELECT)
@@ -65,55 +59,22 @@ ct U KATANA_RIGHT = 0
 ct U KATANA_LEFT = 64
 ct U KATANA_UP = 1
 ct U KATANA_DOWN = 2
-ct U KATANA_CHARGE_FRAMES = 101 // State 1 starts the swing, then 100 held frames at 50 Hz.
-// Sixteenths of a pixel per frame, scaled by 1.2 per parry.
-// Cap the step at the shot width so collisions can't skip past a target.
-ct U[9] katana_shot_speeds = U[9](32, 38, 46, 55, 66, 80, 96, 115, 128)
 ct U KATANA_SHOT_SIZE = 8
 ct U KATANA_NO_SHOT = 255
 ct Bool DISABLE_PLAYER_X_COLLISION = false
-ct U GROUND_ACCEL = 2
-ct U AIR_ACCEL = 1
-ct U GROUND_FRICTION = 3
-ct U GROUND_TURN_DECEL = 4
-ct U AIR_TURN_DECEL = 2
-ct U MAX_SPEED = 20
-ct U GRAVITY_JUMP_HELD = 3
-ct U GRAVITY_JUMP_RELEASED = 12
-ct U GRAVITY_FALL = 5
-ct U JUMP_START_VEL = 60
-ct U MAX_FALL_SPEED = 50
 ct U WALL_NONE = 255
-ct U WALL_SLIDE_MAX_FALL_SPEED = 14
-ct U WALL_JUMP_X_SPEED = 12
-ct U WALL_JUMP_Y_SPEED = 55
-ct U WALL_JUMP_LOCK_FRAMES = 3
-ct U WALL_JUMP_GRACE_FRAMES = 8
 ct U WALL_ATTACK_RECOIL_DISTANCE = 8
-ct UU WALL_ATTACK_RECOIL_CLOSE = 24
-ct UU WALL_ATTACK_RECOIL_NEAR = 20
-ct UU WALL_ATTACK_RECOIL_MID = 16
-ct UU WALL_ATTACK_RECOIL_FAR = 12
-ct U WALL_ATTACK_DOWN_BOUNCE = 40
 ct UU WORLD_WIDTH_PIXELS = 256
 ct UU WORLD_WIDTH_SUBPIXELS = 4096
 ct UU WORLD_HEIGHT_PIXELS = 240
 ct UU WORLD_HEIGHT_SUBPIXELS = 3840
 ct U HITSTOP_FRAMES = 0
-ct U KILL_FLASH_FRAMES = 10
-ct U RESPAWN_FRAMES = 120
-ct U RESPAWN_PROTECTION_FRAMES = 50
-ct U RESPAWN_FAST_BLINK_FRAMES = 20
-ct U RESPAWN_INDICATOR_FRAME_HOLD = 7
-ct U RESPAWN_INDICATOR_FRAMES = U(8 * RESPAWN_INDICATOR_FRAME_HOLD)
 ct U RESPAWN_INDICATOR_TILE = 240 // Spritemap x=0, y=120.
-ct U LOADING_RESPAWN_SLOTS = 6 // A 56-frame animation can overlap five newer ones.
-ct UU WIN_RETURN_FRAMES = 300
+ct U LOADING_RESPAWN_SLOTS = 6 // At either cadence an animation can overlap five newer ones.
 ct U STARTING_LIVES = 5
 ct U NO_WINNER = 255
 ct U BG_ATTR_2_COLOR_2 = 7
 ct U BG_ATTR_2_COLOR_3 = 8
-ct U BG_ATTR_2_ANIM_FRAMES = 12
 ct U TITLE_JOIN_COUNT_TILE_0 = $B0
 ct U TITLE_JOIN_COUNT_TILE_1 = $B1
 ct U TITLE_STAGE_TILE_1 = $B1
@@ -163,23 +124,15 @@ ct U HUD_LIFE_HEAD_TILE = PLAYER_IDLE_HEAD_TILE
 ct U[32] HUD_SLOT_X = U[32](0, 8, 0, 8, 0, 0, 0, 0, 248, 240, 248, 240, 248, 248, 248, 248, 0, 8, 0, 8, 0, 0, 0, 0, 248, 240, 248, 240, 248, 248, 248, 248)
 ct U[32] HUD_SLOT_Y = U[32](8, 8, 16, 16, 24, 8, 8, 8, 8, 8, 16, 16, 24, 8, 8, 8, 208, 208, 216, 216, 224, 208, 208, 208, 208, 208, 216, 216, 224, 208, 208, 208)
 ct U[32] HUD_SLOT_ROW = U[32](1, 1, 2, 2, 3, 1, 1, 1, 1, 1, 2, 2, 3, 1, 1, 1, 26, 26, 27, 27, 28, 26, 26, 26, 26, 26, 27, 27, 28, 26, 26, 26)
-ct U DEATH_EFFECT_FRAMES = 30
 ct U NUM_DEATH_PARTICLES = 4
 ct U TOTAL_DEATH_PARTICLES = 16
 ct U DEATH_PARTICLE_GRAVITY = 2
-ct U DEATH_PARTICLE_MAX_FALL_SPEED = 32
 ct U DEATH_PARTICLE_DRAG_INTERVAL = 3
 ct U CORPSE_Y_OFFSET = 4
 ct U CORPSE_DRAW_Y_LIFT = 3
 ct U CORPSE_WIDTH = 8
 ct U CORPSE_HEIGHT = 4
-ct U CORPSE_X_SPEED = 28
-ct U CORPSE_Y_SPEED = 42
-ct U CORPSE_GRAVITY = 4
-ct U CORPSE_MAX_FALL_SPEED = 32
 ct U NUM_CORPSES = 12
-ct U[NUM_DEATH_PARTICLES] death_particle_start_x_vel = U[NUM_DEATH_PARTICLES](8,14,20,26)
-ct U[NUM_DEATH_PARTICLES] death_particle_start_y_vel = U[NUM_DEATH_PARTICLES](20,34,28,42)
 ct U[3] player_body_sprite_tiles = U[3](
     PLAYER_IDLE_HEAD_TILE,
     PLAYER_RUN_1_HEAD_TILE,
@@ -206,6 +159,64 @@ ct U SPRITE_ROW_COUNT = 30
 
 
 vars /game_vars
+    // PAL gameplay values are in frames and sixteenths of a pixel.
+    // NTSC selects its own values once at boot. Both regions run a full
+    // gameplay update and read the controllers on every video frame.
+    U bot_decision_frames = 8
+    U bot_jump_hold_frames = 12
+    U platform_drop_through_frames = 10
+    U katana_last_active_frame = 124
+    U katana_followthrough_frames = 5
+    U katana_charge_threshold = 101
+    U ground_friction = 3
+    U ground_turn_decel = 4
+    U air_turn_decel = 2
+    U max_speed = 20
+    U gravity_jump_held = 3
+    U gravity_jump_released = 12
+    U jump_start_vel = 60
+    U max_fall_speed = 50
+    U wall_slide_max_fall_speed = 14
+    U wall_jump_x_speed = 12
+    U wall_jump_y_speed = 55
+    U wall_jump_lock_frames = 3
+    U wall_jump_grace_frames = 8
+    UU wall_attack_recoil_close = 24
+    UU wall_attack_recoil_near = 20
+    UU wall_attack_recoil_mid = 16
+    UU wall_attack_recoil_far = 12
+    U wall_attack_down_bounce = 40
+    U kill_flash_frames = 10
+    U respawn_frames = 120
+    U respawn_protection_frames = 50
+    U respawn_fast_blink_frames = 20
+    U respawn_indicator_frame_hold = 7
+    UU win_return_frames = 300
+    U bg_attr_2_anim_frames = 12
+    U death_effect_frames = 30
+    U corpse_x_speed = 28
+    U corpse_y_speed = 42
+    U corpse_gravity = 4
+    U corpse_max_fall_speed = 32
+    U death_particle_max_fall_speed = 32
+    U respawn_indicator_frames = 56
+    U katana_cooldown_start = 90
+    U swing_sfx_suppression_frames = 8
+    U clash_knockback_x_speed = 40
+    U clash_knockback_y_speed = 64
+    U run_animation_frame_hold = 4
+    U loading_respawn_min_delay = 10
+    U loading_respawn_delay_range = 40
+    U[8] loading_swing_delays = U[8](78, 123, 61, 143, 92, 54, 116, 87)
+    // Shot speed steps preserve the existing parry boosts at either refresh rate.
+    U[9] katana_shot_speeds = U[9](32, 38, 46, 55, 66, 80, 96, 115, 128)
+    U[NUM_DEATH_PARTICLES] death_particle_start_x_vel = U[NUM_DEATH_PARTICLES](8,14,20,26)
+    U[NUM_DEATH_PARTICLES] death_particle_start_y_vel = U[NUM_DEATH_PARTICLES](20,34,28,42)
+    U[4] ground_acceleration_by_frame = U[4](2, 2, 2, 2)
+    U[4] air_acceleration_by_frame = U[4](1, 1, 1, 1)
+    U[4] fall_gravity_by_frame = U[4](5, 5, 5, 5)
+    U[4] knockback_drag_by_frame = U[4](2, 2, 2, 2)
+
     CCC/levels lvl1_mt_map // Current screen's column-major metatile map
     CC/metatiles mt_nw
     CC/metatiles mt_ne
@@ -288,7 +299,7 @@ vars /game_vars
     U[16] outlet_chr_pixels
     U[16] pipe_chr_pixels
     U[8] pipe_chr_mask
-    U pal_audio_counter = 0
+    U audio_tick_accumulator = 0
     U swing_sfx_block_timer = 0
     Bool light_sfx_played_this_frame = false
     U active_death_particles = 0
@@ -973,17 +984,95 @@ nmi main_nmi()
 
     if AUDIO_PROCESS_ENABLED
         puf.process(PUF_DEFAULT)
-        if on_loading_screen || on_title_screen
+        if on_loading_screen && system != SYSTEM_NTSC
             // Four ticks per title row at six ticks per five PAL frames.
-            pal_audio_counter += 1
-            if pal_audio_counter == 5
-                pal_audio_counter = 0
+            audio_tick_accumulator += 1
+            if audio_tick_accumulator == 5
+                audio_tick_accumulator = 0
                 puf.process(PUF_DEFAULT)
+        else if on_title_screen
+            if system == SYSTEM_NTSC
+                // Seven ticks per row at 64.4 Hz.
+                audio_tick_accumulator += 11
+                if audio_tick_accumulator >= 150
+                    audio_tick_accumulator -= 150
+                    puf.process(PUF_DEFAULT)
+            else
+                // Six ticks per row at 55.2 Hz.
+                audio_tick_accumulator += 13
+                if audio_tick_accumulator >= 125
+                    audio_tick_accumulator -= 125
+                    puf.process(PUF_DEFAULT)
+
+fn select_ntsc_gameplay_values()
+    // 60/50 as many frames for the same duration, 50/60 as much travel
+    // per frame, and (50/60)^2 as much acceleration per frame squared.
+    // Values below are pre-rounded. Jump speeds also account for gravity
+    // being applied before movement and for the existing subpixel grid.
+    bot_decision_frames = 10
+    bot_jump_hold_frames = 14
+    platform_drop_through_frames = 12
+    katana_last_active_frame = 125
+    katana_followthrough_frames = 6
+    katana_charge_threshold = 121
+    ground_friction = 2
+    ground_turn_decel = 3
+    air_turn_decel = 1
+    max_speed = 17
+    gravity_jump_held = 2
+    gravity_jump_released = 8
+    jump_start_vel = 49
+    max_fall_speed = 42
+    wall_slide_max_fall_speed = 12
+    wall_jump_x_speed = 10
+    wall_jump_y_speed = 45
+    wall_jump_lock_frames = 4
+    wall_jump_grace_frames = 10
+    wall_attack_recoil_close = 20
+    wall_attack_recoil_near = 16
+    wall_attack_recoil_mid = 14
+    wall_attack_recoil_far = 10
+    wall_attack_down_bounce = 33
+    kill_flash_frames = 12
+    respawn_frames = 144
+    respawn_protection_frames = 60
+    respawn_fast_blink_frames = 24
+    respawn_indicator_frame_hold = 8
+    win_return_frames = 360
+    bg_attr_2_anim_frames = 14
+    death_effect_frames = 36
+    corpse_x_speed = 23
+    corpse_y_speed = 35
+    corpse_gravity = 3
+    corpse_max_fall_speed = 27
+    death_particle_max_fall_speed = 27
+    respawn_indicator_frames = 64
+    katana_cooldown_start = 84
+    swing_sfx_suppression_frames = 10
+    clash_knockback_x_speed = 34
+    clash_knockback_y_speed = 53
+    run_animation_frame_hold = 5
+    loading_respawn_min_delay = 12
+    loading_respawn_delay_range = 48
+    loading_swing_delays = U[8](94, 148, 73, 172, 110, 65, 139, 104)
+    katana_shot_speeds = U[9](27, 32, 38, 46, 55, 67, 80, 96, 107)
+    death_particle_start_x_vel = U[NUM_DEATH_PARTICLES](7, 12, 17, 22)
+    death_particle_start_y_vel = U[NUM_DEATH_PARTICLES](17, 28, 23, 35)
+    ground_acceleration_by_frame = U[4](1, 2, 1, 2)
+    air_acceleration_by_frame = U[4](1, 1, 0, 1)
+    fall_gravity_by_frame = U[4](3, 4, 3, 4)
+    knockback_drag_by_frame = U[4](1, 2, 1, 2)
+    loading_swing_timer = 1200
+    loading_respawn_timer = 1800
 
 mode main()
 : nmi main_nmi
 
-    puf.init(SYSTEM_PAL)
+    if system == SYSTEM_NTSC
+        select_ntsc_gameplay_values()
+        puf.init(SYSTEM_NTSC)
+    else
+        puf.init(SYSTEM_PAL)
     // Enable the four ordinary channels for match music and sound effects.
     {SQ1_SWEEP}($08)
     {SQ2_SWEEP}($08)
@@ -1151,7 +1240,7 @@ fn update_bot_inputs()
 
             held = bot_move_held[p]
             if bot_decision_timer[p] == 0
-                bot_decision_timer[p] = BOT_DECISION_FRAMES - U(1)
+                bot_decision_timer[p] = bot_decision_frames - U(1)
                 held = choose_bot_input(p)
                 bot_move_held[p] = held & (BUTTON_LEFT | BUTTON_RIGHT)
             else
@@ -1263,9 +1352,9 @@ fn choose_bot_input(U p) U
         Bool stuck = px == previous_x && bot_move_held[p] != 0
         if is_player_on_ground[p]
             if stuck || (target_above && target_dy > 12)
-                bot_jump_timer[p] = BOT_JUMP_HOLD_FRAMES
+                bot_jump_timer[p] = bot_jump_hold_frames
         else if is_wall_sliding[p]
-            bot_jump_timer[p] = BOT_JUMP_HOLD_FRAMES
+            bot_jump_timer[p] = bot_jump_hold_frames
 
     // Hesitate for 1-2 decision intervals (8-16 frames) before attacking.
     // Leaving range cancels the attempt, so bots can miss an opportunity.
@@ -1335,17 +1424,19 @@ fn start_selected_stage()
             player_out[p] = true
             death_timer[p] = 0
 
-    pal_audio_counter = 0
+    audio_tick_accumulator = 0
     {SND_CHN}($0F)
-    puf.play_track(puf_track_pastel_grey_palace)
+    if system == SYSTEM_NTSC
+        puf.play_track(puf_track_pastel_grey_palace_ntsc)
+    else
+        puf.play_track(puf_track_pastel_grey_palace)
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
 
 fn return_to_title_screen()
-    Bool restart_title_music = game_over
-    if restart_title_music
-        {PPUCTRL}(0)
-        puf.stop(0)
-        {SND_CHN}(0)
+    {PPUCTRL}(0)
+    puf.stop(0)
+    {SND_CHN}(0)
+    {DMC_RAW}(0)
     if winner_player != NO_WINNER
         if player_wins[winner_player] < STARTING_LIVES
             player_wins[winner_player] += 1
@@ -1357,10 +1448,12 @@ fn return_to_title_screen()
 
     load_screen(@lev_title)
     reset_match()
-    if restart_title_music
-        pal_audio_counter = 0
-        {SND_CHN}($0F)
-        puf.play_track(puf_track_knightfall_title)
+    audio_tick_accumulator = 0
+    {SND_CHN}($0F)
+    if system == SYSTEM_NTSC
+        puf.play_track(puf_track_lobby_vals_ntsc)
+    else
+        puf.play_track(puf_track_lobby_vals)
     {PPUCTRL}(PPUCTRL_NMI_ON | PPUCTRL_SPR_PT_1000)
 
 fn player_in_title_join_zone(U p) Bool
@@ -1472,11 +1565,11 @@ fn check_match_over()
     if alive_count == 1
         game_over = true
         winner_player = last_alive
-        game_over_return_timer = WIN_RETURN_FRAMES
+        game_over_return_timer = win_return_frames
     else if alive_count == 0
         game_over = true
         winner_player = NO_WINNER
-        game_over_return_timer = WIN_RETURN_FRAMES
+        game_over_return_timer = win_return_frames
 
 fn check_katanas()
     U[NUM_PLAYERS] hits = U[NUM_PLAYERS](0)
@@ -1486,7 +1579,7 @@ fn check_katanas()
 
     for U p = 0; p < NUM_PLAYERS; p += 1
         if !player_out[p] && death_timer[p] == 0
-            if katana_time[p] >= katana_kill_min && katana_time[p] <= katana_kill_max
+            if katana_time[p] >= katana_kill_min && katana_time[p] <= katana_last_active_frame
                 active_katanas += 1
 
     if active_katanas == 0
@@ -1499,7 +1592,7 @@ fn check_katanas()
                 continue
             if death_timer[a] > 0
                 continue
-            if katana_time[a] < katana_kill_min || katana_time[a] > katana_kill_max
+            if katana_time[a] < katana_kill_min || katana_time[a] > katana_last_active_frame
                 continue
 
             for U b = a + 1; b < NUM_PLAYERS; b += 1
@@ -1507,7 +1600,7 @@ fn check_katanas()
                     continue
                 if death_timer[b] > 0
                     continue
-                if katana_time[b] < katana_kill_min || katana_time[b] > katana_kill_max
+                if katana_time[b] < katana_kill_min || katana_time[b] > katana_last_active_frame
                     continue
 
                 if katana_overlap(a, b)
@@ -1520,7 +1613,7 @@ fn check_katanas()
             continue
         if death_timer[attacker] > 0
             continue
-        if katana_time[attacker] >= katana_kill_min && katana_time[attacker] <= katana_kill_max
+        if katana_time[attacker] >= katana_kill_min && katana_time[attacker] <= katana_last_active_frame
             for U target = 0; target < NUM_PLAYERS; target += 1
                 if attacker != target
                     if death_timer[target] == 0 && !player_out[target] && respawn_protection_timer[target] == 0
@@ -1529,7 +1622,7 @@ fn check_katanas()
 
     // One sound per resolved frame, even when several swords clash together.
     if clash_mask != 0
-        swing_sfx_block_timer = 8
+        swing_sfx_block_timer = swing_sfx_suppression_frames
         puf.play_sfx(puf_sfx_clash)
 
     // A clash cancels every outgoing hit from the clashing player.
@@ -1556,7 +1649,7 @@ fn check_katanas()
 
 fn start_player_death(U p, U attacker, U attack_dir)
     katana_charge[p] = 0
-    swing_sfx_block_timer = 8
+    swing_sfx_block_timer = swing_sfx_suppression_frames
     puf.play_sfx(puf_sfx_kill)
     hitstop_timer = HITSTOP_FRAMES
     U impact_face = want_face[attacker]
@@ -1566,18 +1659,18 @@ fn start_player_death(U p, U attacker, U attack_dir)
     spawn_death_particles(p, impact_face)
 
     if on_title_screen
-        death_timer[p] = RESPAWN_FRAMES
+        death_timer[p] = respawn_frames
     else
         if player_lives[p] > 0
             player_lives[p] -= 1
 
-        player_life_flash_timer[p] = KILL_FLASH_FRAMES
+        player_life_flash_timer[p] = kill_flash_frames
 
         if player_lives[p] == 0
             death_timer[p] = 0
             player_out[p] = true
         else
-            death_timer[p] = RESPAWN_FRAMES
+            death_timer[p] = respawn_frames
 
     katana_time[p] = 120
     katana_followthrough_timer[p] = 0
@@ -1628,8 +1721,8 @@ fn start_player_corpse(U p, U impact_face)
         corpse_x[c] = player_x[p]
 
     corpse_y[c] = player_y[p] + (UU(CORPSE_Y_OFFSET) << 4)
-    corpse_x_vel[c] = CORPSE_X_SPEED
-    corpse_y_vel[c] = CORPSE_Y_SPEED
+    corpse_x_vel[c] = corpse_x_speed
+    corpse_y_vel[c] = corpse_y_speed
     corpse_face[c] = want_face[p]
     corpse_palette[c] = p
     corpse_moving_up[c] = true
@@ -1714,11 +1807,11 @@ fn update_death_timers()
     for U p = 0; p < NUM_PLAYERS; p += 1
         if death_timer[p] > 0 && !player_out[p]
             death_timer[p] -= 1
-            if death_timer[p] == RESPAWN_INDICATOR_FRAMES
+            if death_timer[p] == respawn_indicator_frames
                 respawn_point[p] = choose_spawn_point(p)
             else if death_timer[p] == 0
                 place_player_at_spawn(p, respawn_point[p])
-                respawn_protection_timer[p] = RESPAWN_PROTECTION_FRAMES
+                respawn_protection_timer[p] = respawn_protection_frames
 
 fn store_base_palette()
     for U i = 0; i < len(palette); i += 1
@@ -1727,7 +1820,7 @@ fn store_base_palette()
 
 fn update_bg_attr_2_palette_anim()
     bg_attr_2_anim_timer += 1
-    if bg_attr_2_anim_timer >= BG_ATTR_2_ANIM_FRAMES
+    if bg_attr_2_anim_timer >= bg_attr_2_anim_frames
         bg_attr_2_anim_timer = 0
 
         if bg_attr_2_anim_on
@@ -1770,8 +1863,8 @@ fn update_corpses()
                 corpse_x_vel[c] -= 1
 
             if corpse_moving_up[c]
-                if corpse_y_vel[c] > CORPSE_GRAVITY
-                    corpse_y_vel[c] -= CORPSE_GRAVITY
+                if corpse_y_vel[c] > corpse_gravity
+                    corpse_y_vel[c] -= corpse_gravity
                     if corpse_y[c] >= corpse_y_vel[c]
                         corpse_y[c] -= corpse_y_vel[c]
                     else
@@ -1780,9 +1873,9 @@ fn update_corpses()
                     corpse_y_vel[c] = 0
                     corpse_moving_up[c] = false
             else
-                corpse_y_vel[c] += CORPSE_GRAVITY
-                if corpse_y_vel[c] > CORPSE_MAX_FALL_SPEED
-                    corpse_y_vel[c] = CORPSE_MAX_FALL_SPEED
+                corpse_y_vel[c] += corpse_gravity
+                if corpse_y_vel[c] > corpse_max_fall_speed
+                    corpse_y_vel[c] = corpse_max_fall_speed
 
                 corpse_y[c] += corpse_y_vel[c]
                 if corpse_y[c] >= WORLD_HEIGHT_SUBPIXELS
@@ -1821,8 +1914,8 @@ fn update_corpses()
             corpse_x_vel[c] -= 1
 
         if corpse_moving_up[c]
-            if corpse_y_vel[c] > CORPSE_GRAVITY
-                corpse_y_vel[c] -= CORPSE_GRAVITY
+            if corpse_y_vel[c] > corpse_gravity
+                corpse_y_vel[c] -= corpse_gravity
                 if corpse_y[c] >= corpse_y_vel[c]
                     corpse_y[c] -= corpse_y_vel[c]
                 else
@@ -1831,9 +1924,9 @@ fn update_corpses()
                 corpse_y_vel[c] = 0
                 corpse_moving_up[c] = false
         else
-            corpse_y_vel[c] += CORPSE_GRAVITY
-            if corpse_y_vel[c] > CORPSE_MAX_FALL_SPEED
-                corpse_y_vel[c] = CORPSE_MAX_FALL_SPEED
+            corpse_y_vel[c] += corpse_gravity
+            if corpse_y_vel[c] > corpse_max_fall_speed
+                corpse_y_vel[c] = corpse_max_fall_speed
 
             UU old_y = corpse_y[c]
             corpse_y[c] += corpse_y_vel[c]
@@ -1877,7 +1970,7 @@ fn spawn_death_particles(U p, U blood_dir)
                 death_particle_dir[i] = KATANA_RIGHT
         if death_particle_timer[i] == 0
             active_death_particles += 1
-        death_particle_timer[i] = DEATH_EFFECT_FRAMES
+        death_particle_timer[i] = death_effect_frames
         death_particle_moving_up[i] = true
 
 fn update_death_effects()
@@ -1910,8 +2003,8 @@ fn update_death_effects()
                 death_particle_moving_up[i] = false
         else
             death_particle_y_vel[i] += DEATH_PARTICLE_GRAVITY
-            if death_particle_y_vel[i] > DEATH_PARTICLE_MAX_FALL_SPEED
-                death_particle_y_vel[i] = DEATH_PARTICLE_MAX_FALL_SPEED
+            if death_particle_y_vel[i] > death_particle_max_fall_speed
+                death_particle_y_vel[i] = death_particle_max_fall_speed
             death_particle_y[i] += death_particle_y_vel[i]
 
 fn x_ranges_overlap_wrapped(UU ax, UU aw, UU bx, UU bw) Bool
@@ -2099,11 +2192,11 @@ fn katana_clash_hitbox_h(U p) UU
 fn katana_clash_player(U p)
     clash_flash_timer[p] = 2
     clash_flash_dir[p] = katana_dir[p]
-    katana_time[p] = 90
+    katana_time[p] = katana_cooldown_start
     katana_followthrough_timer[p] = 0
     player_x_vel[p] = 0
-    knockback_x_vel[p] = 40
-    knockback_y_vel[p] = 64
+    knockback_x_vel[p] = clash_knockback_x_speed
+    knockback_y_vel[p] = clash_knockback_y_speed
 
     // Knock the player backwards, away from their own attack direction.
     if want_face[p] == 0
@@ -2127,13 +2220,13 @@ fn katana_wall_recoil(U p)
 
             if is_solid_at_pixel(test_x, py_top) || is_solid_at_pixel(test_x, py_bottom)
                 if dist < 2
-                    recoil = WALL_ATTACK_RECOIL_CLOSE
+                    recoil = wall_attack_recoil_close
                 else if dist < 4
-                    recoil = WALL_ATTACK_RECOIL_NEAR
+                    recoil = wall_attack_recoil_near
                 else if dist < 6
-                    recoil = WALL_ATTACK_RECOIL_MID
+                    recoil = wall_attack_recoil_mid
                 else
-                    recoil = WALL_ATTACK_RECOIL_FAR
+                    recoil = wall_attack_recoil_far
 
                 knockback_x_vel[p] = recoil
                 knockback_dir[p] = KATANA_LEFT
@@ -2148,20 +2241,20 @@ fn katana_wall_recoil(U p)
 
             if is_solid_at_pixel(test_x, py_top) || is_solid_at_pixel(test_x, py_bottom)
                 if dist < 2
-                    recoil = WALL_ATTACK_RECOIL_CLOSE
+                    recoil = wall_attack_recoil_close
                 else if dist < 4
-                    recoil = WALL_ATTACK_RECOIL_NEAR
+                    recoil = wall_attack_recoil_near
                 else if dist < 6
-                    recoil = WALL_ATTACK_RECOIL_MID
+                    recoil = wall_attack_recoil_mid
                 else
-                    recoil = WALL_ATTACK_RECOIL_FAR
+                    recoil = wall_attack_recoil_far
 
                 knockback_x_vel[p] = recoil
                 knockback_dir[p] = KATANA_RIGHT
                 break
     else if katana_dir[p] == KATANA_DOWN
         if is_player_on_ground[p]
-            player_y_vel[p] = WALL_ATTACK_DOWN_BOUNCE
+            player_y_vel[p] = wall_attack_down_bounce
             y_moving_up[p] = true
             jump_controlled[p] = false
             is_player_on_ground[p] = false
@@ -2172,9 +2265,9 @@ fn update_loading_knights()
         katana_followthrough_timer[p] -= 1
     if katana_time[p] >= katana_kill_min
         katana_time[p] += 1
-        if katana_time[p] > katana_kill_max
+        if katana_time[p] > katana_last_active_frame
             katana_time[p] = 120
-            katana_followthrough_timer[p] = KATANA_FOLLOWTHROUGH_FRAMES
+            katana_followthrough_timer[p] = katana_followthrough_frames
 
     loading_swing_timer -= 1
     if loading_swing_timer == 0
@@ -2216,12 +2309,12 @@ fn update_loading_respawns()
     loading_respawn_x[slot] = x
     loading_respawn_y[slot] = y
     loading_respawn_palette[slot] = next_loading_respawn_random() & U(3)
-    loading_respawn_remaining[slot] = RESPAWN_INDICATOR_FRAMES
+    loading_respawn_remaining[slot] = respawn_indicator_frames
 
     U delay = next_loading_respawn_random() & U(63)
-    while delay > 40
+    while delay > loading_respawn_delay_range
         delay = next_loading_respawn_random() & U(63)
-    loading_respawn_timer = UU(delay) + 10
+    loading_respawn_timer = UU(delay) + UU(loading_respawn_min_delay)
     loading_respawn_slot += 1
     if loading_respawn_slot == LOADING_RESPAWN_SLOTS
         loading_respawn_slot = 0
@@ -2551,17 +2644,17 @@ fn draw_water(U i) U
     return i
 
 fn respawn_indicator_tile(U remaining) U
-    U elapsed = RESPAWN_INDICATOR_FRAMES - remaining
+    U elapsed = respawn_indicator_frames - remaining
     U tile = RESPAWN_INDICATOR_TILE
-    while elapsed >= RESPAWN_INDICATOR_FRAME_HOLD
-        elapsed -= RESPAWN_INDICATOR_FRAME_HOLD
+    while elapsed >= respawn_indicator_frame_hold
+        elapsed -= respawn_indicator_frame_hold
         tile += 1
     return tile
 
 fn draw_respawn_indicators(U i) U
     for U p = 0; p < NUM_PLAYERS; p += 1
         U remaining = death_timer[p]
-        if player_out[p] || remaining == 0 || remaining > RESPAWN_INDICATOR_FRAMES
+        if player_out[p] || remaining == 0 || remaining > respawn_indicator_frames
             continue
 
         U spawn = respawn_point[p]
@@ -2612,7 +2705,7 @@ fn katana_shot_parrier(U owner, UU x, UU y) U
     for U p = 0; p < NUM_PLAYERS; p += 1
         if p == owner || player_out[p] || death_timer[p] != 0
             continue
-        if katana_time[p] < katana_kill_min || katana_time[p] > katana_kill_max
+        if katana_time[p] < katana_kill_min || katana_time[p] > katana_last_active_frame
             continue
         if x_ranges_overlap_wrapped(x, w, katana_clash_hitbox_x(p), katana_clash_hitbox_w(p))
             if y_ranges_overlap_wrapped(y, h, katana_clash_hitbox_y(p), katana_clash_hitbox_h(p))
@@ -2624,10 +2717,10 @@ fn update_katana_shots()
     for U p = 0; p < NUM_PLAYERS; p += 1
         if katana_charge[p] > 0
             if pads[p].held & BUTTON_B
-                if katana_charge[p] < KATANA_CHARGE_FRAMES
+                if katana_charge[p] < katana_charge_threshold
                     katana_charge[p] += 1
             else
-                if katana_charge[p] == KATANA_CHARGE_FRAMES
+                if katana_charge[p] == katana_charge_threshold
                     katana_shot_x[p] = U(player_x[p] >> 4)
                     katana_shot_y[p] = U(player_y[p] >> 4)
                     katana_shot_owner[p] = p
@@ -2658,7 +2751,7 @@ fn update_katana_shots()
             katana_shot_dir[p] = katana_dir[parrier]
             if katana_shot_speed_step[p] < U(len(katana_shot_speeds) - 1)
                 katana_shot_speed_step[p] += 1
-            swing_sfx_block_timer = 8
+            swing_sfx_block_timer = swing_sfx_suppression_frames
             puf.play_sfx(puf_sfx_clash)
             continue
 
@@ -2699,9 +2792,9 @@ fn draw_katana_shots(U i) U
 fn respawn_blink_visible(U remaining) Bool
     if remaining == 0
         return true
-    if remaining <= RESPAWN_FAST_BLINK_FRAMES
-        return ((RESPAWN_FAST_BLINK_FRAMES - remaining) & 3) < 2
-    return ((RESPAWN_PROTECTION_FRAMES - remaining) & 7) < 6
+    if remaining <= respawn_fast_blink_frames
+        return ((respawn_fast_blink_frames - remaining) & 3) < 2
+    return ((respawn_protection_frames - remaining) & 7) < 6
 
 fn update_sprites()
     U i = 0
@@ -2710,7 +2803,7 @@ fn update_sprites()
 
     for U p = 0; p < NUM_PLAYERS; p += 1
         if death_timer[p] == 0 && !player_out[p] && respawn_blink_visible(respawn_protection_timer[p])
-            if on_title_screen || game_over || katana_charge[p] != KATANA_CHARGE_FRAMES || (spawn_rng_counter & U(4)) == 0
+            if on_title_screen || game_over || katana_charge[p] != katana_charge_threshold || (spawn_rng_counter & U(4)) == 0
                 i = draw_player(p, i)
 
     if !on_title_screen && !game_over
@@ -2734,7 +2827,7 @@ fn move_player_x(U p)
     // X movement runs before the attack timer advances. Brake only on frames
     // that will have an active sword, including a newly pressed attack.
     if ground_attack_brake_enabled && is_player_on_ground[p] && !(pads[p].pressed & BUTTON_A)
-        Bool ground_attack = katana_time[p] >= katana_kill_min && katana_time[p] < katana_kill_max
+        Bool ground_attack = katana_time[p] >= katana_kill_min && katana_time[p] < katana_last_active_frame
         if (pads[p].pressed & BUTTON_B) && (katana_time[p] == 120 || katana_time[p] == 119)
             ground_attack = true
         if ground_attack
@@ -2752,9 +2845,9 @@ fn move_player_x(U p)
         katana_time[p] += 1
     if katana_time[p] > 120
         katana_time[p] += 1
-        if katana_time[p] > 124
-            katana_time[p] = 90
-            katana_followthrough_timer[p] = KATANA_FOLLOWTHROUGH_FRAMES
+        if katana_time[p] > katana_last_active_frame
+            katana_time[p] = katana_cooldown_start
+            katana_followthrough_timer[p] = katana_followthrough_frames
     if (pads[p].pressed & BUTTON_B) && katana_time[p] == 120
         if pads[p].held & BUTTON_UP
             katana_dir[p] = KATANA_UP
@@ -2798,7 +2891,7 @@ fn normal_x_mov(U p)
     if is_player_on_ground[p] && ((pads[p].held & BUTTON_LEFT) || (pads[p].held & BUTTON_RIGHT))
         player_sprite[p] = sprite_running_anim[anim_frame_index[p]]
         anim_timer[p] += 1
-        if anim_timer[p] > 3
+        if anim_timer[p] >= run_animation_frame_hold
             anim_timer[p] = 0
             anim_frame_index[p] += 1
             if anim_frame_index[p] > 1
@@ -2812,9 +2905,12 @@ fn normal_x_mov(U p)
     // ACCELERATION
     // --------------------------------
 
-    U accel = GROUND_ACCEL
+    // A four-frame lookup retains fractional acceleration at NTSC speed.
+    // This uses the existing frame counter and does not skip input or physics.
+    U acceleration_frame = spawn_rng_counter & U(3)
+    U accel = ground_acceleration_by_frame[acceleration_frame]
     if !is_player_on_ground[p]
-        accel = AIR_ACCEL
+        accel = air_acceleration_by_frame[acceleration_frame]
 
     if wall_jump_lock_timer[p] > 0
         wall_jump_lock_timer[p] -= 1
@@ -2831,8 +2927,8 @@ fn normal_x_mov(U p)
             if want_face[p] == face[p]
                 player_x_vel[p] += accel      // luft-acc
             else
-                if player_x_vel[p] > AIR_TURN_DECEL
-                    player_x_vel[p] -= AIR_TURN_DECEL
+                if player_x_vel[p] > air_turn_decel
+                    player_x_vel[p] -= air_turn_decel
                 else
                     player_x_vel[p] = 0
                     face[p] = want_face[p]
@@ -2841,14 +2937,14 @@ fn normal_x_mov(U p)
 
     // TURN BRAKE – ENDAST PÅ MARKEN
     if is_player_on_ground[p] && want_face[p] != face[p]
-        if player_x_vel[p] > GROUND_TURN_DECEL
-            player_x_vel[p] -= GROUND_TURN_DECEL
+        if player_x_vel[p] > ground_turn_decel
+            player_x_vel[p] -= ground_turn_decel
         else
             player_x_vel[p] = 0
             face[p] = want_face[p]
 
-    if player_x_vel[p] > MAX_SPEED
-        player_x_vel[p] = MAX_SPEED
+    if player_x_vel[p] > max_speed
+        player_x_vel[p] = max_speed
     
 fn apply_position_x_subpixel(U p)
     // 1. Save old position
@@ -2904,10 +3000,10 @@ fn apply_position_x_subpixel(U p)
     // --------------------------------------------------
     
     if has_kb
-        if total_force > (MAX_SPEED + MAX_SPEED)
-            total_force = MAX_SPEED + MAX_SPEED
-    else if total_force > MAX_SPEED
-        total_force = MAX_SPEED
+        if total_force > (max_speed + max_speed)
+            total_force = max_speed + max_speed
+    else if total_force > max_speed
+        total_force = max_speed
 
     // --------------------------------------------------
     // 6. APPLY MOVEMENT
@@ -2964,8 +3060,8 @@ fn apply_position_x_subpixel(U p)
     // --------------------------------------------------
     if is_player_on_ground[p]
         if !(pads[p].held & BUTTON_LEFT) && !(pads[p].held & BUTTON_RIGHT)
-            if player_x_vel[p] > GROUND_FRICTION
-                player_x_vel[p] -= GROUND_FRICTION
+            if player_x_vel[p] > ground_friction
+                player_x_vel[p] -= ground_friction
             else
                 player_x_vel[p] = 0
 
@@ -2973,8 +3069,11 @@ fn apply_position_x_subpixel(U p)
     // 9. DECAY KNOCKBACK
     // --------------------------------------------------
     if has_kb
-        if knockback_x_vel[p] > 0
-            knockback_x_vel[p] -= 2
+        UU drag = UU(knockback_drag_by_frame[spawn_rng_counter & U(3)])
+        if knockback_x_vel[p] >= drag
+            knockback_x_vel[p] -= drag
+        else
+            knockback_x_vel[p] = 0
 
 fn play_jump_sfx()
     // Share noise gently: jumps must not replace a swing or a recent impact.
@@ -2996,16 +3095,16 @@ fn normal_y_mov(U p)
     U wall_dir = wall_contact_dir
 
     if wall_dir != WALL_NONE
-        wall_jump_grace_timer[p] = WALL_JUMP_GRACE_FRAMES
+        wall_jump_grace_timer[p] = wall_jump_grace_frames
         wall_jump_grace_dir[p] = wall_dir
 
     if (pads[p].pressed & BUTTON_A) && is_player_on_ground[p]
         if pads[p].held & BUTTON_DOWN
-            platform_drop_timer[p] = PLATFORM_DROP_THROUGH_FRAMES
+            platform_drop_timer[p] = platform_drop_through_frames
             is_player_on_ground[p] = false
         else
             play_jump_sfx()
-            player_y_vel[p] = JUMP_START_VEL
+            player_y_vel[p] = jump_start_vel
             y_moving_up[p] = true
             jump_controlled[p] = true
             is_player_on_ground[p] = false
@@ -3018,11 +3117,11 @@ fn normal_y_mov(U p)
         if wall_dir != WALL_NONE
             if !y_moving_up[p] || player_y_vel[p] == 0
                 play_jump_sfx()
-                player_y_vel[p] = WALL_JUMP_Y_SPEED
+                player_y_vel[p] = wall_jump_y_speed
                 y_moving_up[p] = true
                 jump_controlled[p] = true
                 is_wall_sliding[p] = false
-                wall_jump_lock_timer[p] = WALL_JUMP_LOCK_FRAMES
+                wall_jump_lock_timer[p] = wall_jump_lock_frames
                 wall_jump_grace_timer[p] = 0
                 wall_jump_grace_dir[p] = WALL_NONE
 
@@ -3033,7 +3132,7 @@ fn normal_y_mov(U p)
                     face[p] = KATANA_LEFT
                     want_face[p] = KATANA_LEFT
 
-                player_x_vel[p] = WALL_JUMP_X_SPEED
+                player_x_vel[p] = wall_jump_x_speed
 
     if wall_dir == WALL_NONE
         if wall_jump_grace_timer[p] > 0
@@ -3061,9 +3160,9 @@ fn apply_position_y_subpixel(U p, U wall_dir)
     is_wall_sliding[p] = false
 
     if y_moving_up[p]
-        U gravity = GRAVITY_JUMP_RELEASED
+        U gravity = gravity_jump_released
         if jump_controlled[p]
-            gravity = GRAVITY_JUMP_HELD
+            gravity = gravity_jump_held
 
         if player_y_vel[p] > gravity
             player_y_vel[p] -= gravity
@@ -3072,7 +3171,7 @@ fn apply_position_y_subpixel(U p, U wall_dir)
             y_moving_up[p] = false
             jump_controlled[p] = false
     else
-        player_y_vel[p] += GRAVITY_FALL
+        player_y_vel[p] += fall_gravity_by_frame[spawn_rng_counter & U(3)]
         if wall_jump_lock_timer[p] == 0 && !is_player_on_ground[p]
             if wall_dir != WALL_NONE
                 is_wall_sliding[p] = true
@@ -3085,14 +3184,14 @@ fn apply_position_y_subpixel(U p, U wall_dir)
                     face[p] = KATANA_LEFT
                     want_face[p] = KATANA_LEFT
 
-                if player_y_vel[p] > WALL_SLIDE_MAX_FALL_SPEED
-                    player_y_vel[p] = WALL_SLIDE_MAX_FALL_SPEED
+                if player_y_vel[p] > wall_slide_max_fall_speed
+                    player_y_vel[p] = wall_slide_max_fall_speed
             else
-                if player_y_vel[p] > MAX_FALL_SPEED
-                    player_y_vel[p] = MAX_FALL_SPEED
+                if player_y_vel[p] > max_fall_speed
+                    player_y_vel[p] = max_fall_speed
         else
-            if player_y_vel[p] > MAX_FALL_SPEED
-                player_y_vel[p] = MAX_FALL_SPEED
+            if player_y_vel[p] > max_fall_speed
+                player_y_vel[p] = max_fall_speed
 
     // 4. SAVE OLD POSITION
     old_y[p] = player_y[p]
